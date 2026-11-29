@@ -160,7 +160,7 @@
     "conceptId": "cloudwatch-alarms",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A licensed application runs on a single EBS-backed Amazon EC2 instance. The licence is bound to the instance ID and private IP address. If the underlying host fails, the instance must come back on healthy hardware without operator action, with the same instance ID, private IP address and Elastic IP address.\n\nWhich solution meets these requirements?",
+    "prompt": "A licensed application runs on a single EBS-backed Amazon EC2 instance. The licence is bound to the instance ID and private IP address, and simplified automatic recovery is disabled on the instance. If the underlying host fails, the instance must come back on healthy hardware without operator action, with the same instance ID, private IP address and Elastic IP address.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -333,11 +333,11 @@
       },
       {
         "key": "D",
-        "text": "Convert the DB instance to a Multi-AZ deployment so that the standby instance takes half of the connections",
-        "explanation": "The standby of a Multi-AZ DB instance deployment accepts no connections; it exists for failover."
+        "text": "Raise max_connections in the DB instance's parameter group to the highest value that it allows",
+        "explanation": "A higher limit lets more connections in, each of which takes memory, and the opening and closing that uses the CPU goes on as before."
       }
     ],
-    "explanation": "RDS Proxy keeps a pool of database connections and shares them among clients, so thousands of short-lived function invocations reuse a small number of connections instead of each opening its own. The only application change is the endpoint. A replica or a cache both need code changes and leave the connection churn on the primary in place. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+    "explanation": "RDS Proxy keeps a pool of database connections and shares them among clients, so thousands of short-lived function invocations reuse a small number of connections instead of each opening its own. The only application change is the endpoint. A replica or a cache both need code changes, and like a higher connection limit they leave the connection churn on the primary in place. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
     "reviewStatus": "draft",
@@ -808,7 +808,7 @@
       },
       {
         "key": "E",
-        "text": "Add a lifecycle rule that permanently deletes noncurrent versions after 90 days"
+        "text": "Add a lifecycle rule that permanently deletes versions 90 days after they become noncurrent"
       }
     ],
     "explanation": "With versioning on, an overwrite keeps the previous object as a noncurrent version and a delete only adds a delete marker, so the earlier copy can be restored. A lifecycle rule with a noncurrent version expiration of 90 days then removes those copies for good once they have been noncurrent for 90 days, which ends their storage cost. Expiring current versions would delete the reports themselves. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
@@ -1160,7 +1160,7 @@
       },
       {
         "key": "D",
-        "text": "Run Command with the AWS-RunShellScript document"
+        "text": "Run Command"
       }
     ],
     "explanation": "Run Command sends a document, here AWS-RunShellScript with the command as its parameter, to any number of managed nodes chosen by tag, resource group or ID. The SSM Agent on each node fetches and runs it over an outbound connection, so no inbound port is needed, and the output is collected per node. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html",
@@ -1218,7 +1218,7 @@
     "categoryKey": "deployment",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "An Amazon S3 bucket has an event notification that sends s3:ObjectCreated:* events for the prefix uploads/ to an AWS Lambda function. A second team now needs the same events in its Amazon SQS queue. Adding a second notification configuration for the same prefix and event type is rejected.\n\nWhich change delivers every event to both consumers?",
+    "prompt": "An Amazon S3 bucket has an event notification that sends s3:ObjectCreated:* events for the prefix uploads/ to an AWS Lambda function. A second team now needs the same events in its Amazon SQS queue. Adding a second notification configuration for the same prefix and event type is rejected.\n\nWhich change to the bucket's notification configuration delivers every event to both consumers?",
     "options": [
       {
         "key": "A",
@@ -1563,7 +1563,7 @@
     "categoryKey": "security",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "Amazon GuardDuty reports that temporary credentials issued to the IAM role of an Amazon EC2 instance are being used from an IP address outside AWS. The application on the instance must be able to keep using the role.\n\nWhich action stops the stolen credentials from working straight away?",
+    "prompt": "Amazon GuardDuty reports that temporary credentials issued to the IAM role of an Amazon EC2 instance are being used from an IP address outside AWS. The role must stay attached to the instance, and the application can carry on once the instance has fetched fresh credentials.\n\nWhich action stops the stolen credentials from working straight away?",
     "options": [
       {
         "key": "A",
@@ -1585,7 +1585,7 @@
         "explanation": "Credentials that were issued before the change remain valid until they expire."
       }
     ],
-    "explanation": "Temporary credentials cannot be deleted, and they stay valid until they expire. Revoking active sessions attaches a policy to the role that denies every request signed with credentials issued before that moment, which cuts off the stolen ones at once. The instance obtains fresh credentials from the instance metadata service and carries on. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html",
+    "explanation": "Temporary credentials cannot be deleted, and they stay valid until they expire. Revoking active sessions attaches a policy to the role that denies every request signed with credentials issued before that moment, which cuts off the stolen ones at once. The credentials the instance holds at that moment are denied too; the application carries on as soon as it picks up fresh ones from the instance metadata service. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html",
     "reviewStatus": "draft",
