@@ -1,0 +1,1186 @@
+[
+  {
+    "id": "aws-dea-easy-d1-2",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "event-triggers-schedules",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A partner uploads CSV files to an S3 bucket at unpredictable times, a few per day. Each file must start processing in a Lambda function within seconds of arriving.\n\nWhat should the data engineer set up?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An EventBridge Scheduler schedule that invokes the function every hour",
+        "explanation": "A schedule runs whether or not a file arrived and can leave a file waiting for up to an hour."
+      },
+      {
+        "key": "B",
+        "text": "An S3 Batch Operations job that invokes the function for the objects in the bucket",
+        "explanation": "A Batch Operations job runs once over a list of objects that already exist; it does not react to new arrivals."
+      },
+      {
+        "key": "C",
+        "text": "An EventBridge rule that matches PutObject calls recorded by a CloudTrail management-events trail",
+        "explanation": "Object-level calls such as PutObject are data events, which a management-events trail does not record, so the rule would not match."
+      },
+      {
+        "key": "D",
+        "text": "An S3 Event Notification for object-created events that invokes the function"
+      }
+    ],
+    "explanation": "The work is driven by an event (a new object), so the trigger should be the event itself: an S3 Event Notification for s3:ObjectCreated events with the Lambda function as destination. Time-based schedules fit work that is due at a known time, not arrivals at unpredictable times. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-hard-d1-3",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "kinesis-capacity",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A provisioned Kinesis data stream has 8 shards. Producers use the customer's country code as the partition key, and 70% of the traffic comes from one country. Producers receive ProvisionedThroughputExceededException although the total volume is far below the combined capacity of the stream.\n\nWhat fixes the cause?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Use a high-cardinality partition key, such as the order ID"
+      },
+      {
+        "key": "B",
+        "text": "Double the stream to 16 shards and keep the country code as the partition key",
+        "explanation": "All records with the same partition key still hash to one shard, so the busiest country keeps overloading a single shard."
+      },
+      {
+        "key": "C",
+        "text": "Register the consuming applications as enhanced fan-out consumers",
+        "explanation": "Enhanced fan-out raises read throughput per consumer; the exception here is raised on writes."
+      },
+      {
+        "key": "D",
+        "text": "Switch the stream to on-demand capacity mode and keep the country code as the partition key",
+        "explanation": "On-demand mode adds shards as traffic grows, but one partition key still maps to one shard and its per-shard write limit."
+      }
+    ],
+    "explanation": "The partition key decides which shard a record goes to, and each shard accepts up to 1 MB or 1,000 records per second. A key with few distinct values and a skewed distribution sends most records to one shard, which throttles while the others sit idle. A key with many distinct values spreads the writes across the shards. Read more: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dea-veryhard-d1-4",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "kinesis-capacity",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Five independent applications read the same Kinesis data stream with the standard polling (GetRecords) model. Writes are well within the stream's limits, but at peak every application falls behind. The team wants each application to have its own read throughput.\n\nWhat should the data engineer do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Switch the stream from provisioned to on-demand capacity mode",
+        "explanation": "On-demand mode manages the shard count for the write volume; polling consumers still share 2 MB per second per shard."
+      },
+      {
+        "key": "B",
+        "text": "Insert an Amazon Data Firehose stream between the stream and the applications",
+        "explanation": "Firehose delivers to destinations such as S3 or Redshift; it does not hand records out to custom applications."
+      },
+      {
+        "key": "C",
+        "text": "Register each application as an enhanced fan-out consumer"
+      },
+      {
+        "key": "D",
+        "text": "Raise the retention period so that slow applications can catch up later",
+        "explanation": "Longer retention keeps records available for longer but adds no read throughput, so the lag returns at each peak."
+      }
+    ],
+    "explanation": "With the standard model, all consumers of a shard share 2 MB per second of read throughput, so five applications get a fifth each. A consumer registered for enhanced fan-out gets a dedicated 2 MB per second per shard, pushed to it over HTTP/2. Changing the capacity mode or the retention period leaves the shared read limit in place. Read more: https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-hard-d1-5",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "streaming-ingestion",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A consumer bug wrote wrong aggregates for three days. The Kinesis data stream uses the default retention period, so most of the affected records can no longer be read. The team wants to be able to replay up to a week of events after any future bug.\n\nWhich change makes that possible?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Send the events through an SQS standard queue with 14-day message retention",
+        "explanation": "A message is deleted from the queue once a consumer has processed it, so processed events cannot be read again."
+      },
+      {
+        "key": "B",
+        "text": "Register the consumer for enhanced fan-out and restart it from the LATEST position",
+        "explanation": "LATEST starts at new records only, and enhanced fan-out changes read throughput, not how long records are kept."
+      },
+      {
+        "key": "C",
+        "text": "Increase the stream's retention period to 7 days and restart consumers from a timestamp"
+      },
+      {
+        "key": "D",
+        "text": "Switch the stream to on-demand capacity mode and restart from TRIM_HORIZON",
+        "explanation": "TRIM_HORIZON starts at the oldest record still retained, which is 24 hours back unless retention is raised."
+      }
+    ],
+    "explanation": "A Kinesis data stream keeps records for 24 hours by default and for up to 8,760 hours (365 days) when the retention period is increased. Records stay in the stream after they are read, so a fixed consumer can start again from a timestamp (AT_TIMESTAMP) and reprocess them. That is what makes a streaming pipeline replayable; a queue that deletes messages on consumption is not. Read more: https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-easy-d1-8",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "columnar-partitioning",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "Analysts query two years of web logs in S3 with Amazon Athena. The logs are uncompressed CSV files with 80 columns, all under one prefix. A typical query reads 5 columns for a single day, yet scans the whole dataset.\n\nWhich TWO changes reduce the data scanned per query the most? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Convert the files to Apache Parquet"
+      },
+      {
+        "key": "B",
+        "text": "Set a per-query data usage limit on the Athena workgroup",
+        "explanation": "The limit cancels a query that scans more than the threshold; it does not make a query read less."
+      },
+      {
+        "key": "C",
+        "text": "Run the AWS Glue crawler more often",
+        "explanation": "A crawler keeps the table definition current; the query still reads every file and every column."
+      },
+      {
+        "key": "D",
+        "text": "Partition the data by date"
+      },
+      {
+        "key": "E",
+        "text": "Split the CSV files into smaller files",
+        "explanation": "Smaller CSV files hold the same rows and columns, so the query reads the same number of bytes."
+      }
+    ],
+    "explanation": "Parquet is columnar, so Athena reads only the 5 columns the query names instead of all 80, and it is compressed. Partitioning by date lets Athena skip every prefix except the requested day. Together they cut both the columns and the rows read, which lowers query time and the per-query charge for data scanned. Read more: https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKeys": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "id": "aws-dea-hard-d1-9",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "glue-etl",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A team runs AWS Glue 4.0 Spark jobs on G.1X workers every night to rebuild test datasets from the full input. The jobs are not time-sensitive: a start delayed by some minutes or a longer run is acceptable. The team wants to lower the cost of these runs without changing the job code.\n\nWhat should the team do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Change the worker type of the jobs to G.2X",
+        "explanation": "A G.2X worker has twice the capacity of G.1X and is billed at twice the rate, so cost per worker goes up."
+      },
+      {
+        "key": "B",
+        "text": "Run the jobs with the Flex execution class"
+      },
+      {
+        "key": "C",
+        "text": "Convert the jobs to AWS Glue Python shell jobs",
+        "explanation": "A Python shell job is cheaper per hour but does not run Spark, so the Spark scripts would have to be rewritten."
+      },
+      {
+        "key": "D",
+        "text": "Enable job bookmarks so that input is skipped",
+        "explanation": "The datasets are rebuilt from the full input each night, so there is no already-processed input to skip."
+      }
+    ],
+    "explanation": "A Glue Spark job can run with the standard or the flexible execution class. Flex runs on spare capacity at a lower price and is meant for non-urgent work such as tests, pre-production jobs and one-time loads: the start may be delayed and the run may take longer. It is a job property, so the script stays the same. Read more: https://docs.aws.amazon.com/glue/latest/dg/add-job.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/glue/latest/dg/add-job.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-easy-d1-12",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "orchestration",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A pipeline must run an AWS Glue job, then a Lambda validation, and load Amazon Redshift only if the validation passes, with automatic retries and a branch for failures. The team wants a serverless service with a visual workflow and no scheduler environment to keep running.\n\nWhich service should the team use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Managed Workflows for Apache Airflow (Amazon MWAA)",
+        "explanation": "MWAA can run this pipeline, but its Airflow environment runs, and is billed, around the clock."
+      },
+      {
+        "key": "B",
+        "text": "AWS Glue workflows",
+        "explanation": "A Glue workflow chains Glue jobs, crawlers and triggers; it has no steps for Lambda or for a conditional Redshift load."
+      },
+      {
+        "key": "C",
+        "text": "AWS Step Functions"
+      },
+      {
+        "key": "D",
+        "text": "Amazon EventBridge Scheduler",
+        "explanation": "EventBridge Scheduler starts a target at a set time; it does not run multi-step logic with branches and retries."
+      }
+    ],
+    "explanation": "Step Functions is a serverless orchestrator: a state machine calls Glue, Lambda and Redshift through service integrations, with Retry and Catch on each state and Choice states for branching, and the console shows each run as a graph. There is no environment to provision; MWAA is the fit when the team already has Airflow DAGs. Read more: https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-veryhard-d1-14",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "orchestration",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A Step Functions Standard workflow must run the same validation Lambda function on each of 2 million objects under an S3 prefix, with up to 1,000 running at the same time, and must stop if more than 5% of them fail.\n\nWhich design meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A Map state in Distributed mode with an S3 item reader and a tolerated failure percentage"
+      },
+      {
+        "key": "B",
+        "text": "A Parallel state that has one branch for every object under the prefix",
+        "explanation": "A Parallel state runs a fixed set of branches written into the state machine definition, not one per item of a dataset."
+      },
+      {
+        "key": "C",
+        "text": "A Map state in Inline mode with its maximum concurrency set to 1,000",
+        "explanation": "Inline mode supports up to 40 concurrent iterations and keeps every iteration in one execution history of 25,000 events."
+      },
+      {
+        "key": "D",
+        "text": "An S3 Event Notification that starts one Express workflow for each object",
+        "explanation": "The objects already exist, so no events fire for them, and separate executions have no shared failure threshold."
+      }
+    ],
+    "explanation": "A Distributed Map state reads its items from S3 (a prefix listing, an inventory or a file), runs each item or batch as a child workflow execution with its own history, supports up to 10,000 parallel executions, and has a tolerated failure percentage or count that fails the whole map run. Inline mode is for small arrays held in the state input. Read more: https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dea-easy-d1-15",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "iac-cicd",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team builds a serverless pipeline from Lambda functions, a Step Functions state machine and a DynamoDB table. The team wants to declare it in an AWS CloudFormation template with shorthand resource types for serverless resources, and to invoke the functions locally before deploying.\n\nWhich tool is built for this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS CodeBuild",
+        "explanation": "CodeBuild runs build and test commands in a pipeline; it does not declare or deploy the resources."
+      },
+      {
+        "key": "B",
+        "text": "AWS CodeDeploy",
+        "explanation": "CodeDeploy rolls out application revisions; it does not define the functions, state machine and table."
+      },
+      {
+        "key": "C",
+        "text": "AWS CDK",
+        "explanation": "The CDK defines infrastructure in a programming language and synthesizes templates; it is not a shorthand template syntax."
+      },
+      {
+        "key": "D",
+        "text": "AWS SAM"
+      }
+    ],
+    "explanation": "AWS SAM is an extension of CloudFormation: a template with the Serverless transform and short resource types such as AWS::Serverless::Function and AWS::Serverless::StateMachine, plus the SAM CLI to build, invoke locally and deploy. Keeping the pipeline in a template makes deployments repeatable across environments. Read more: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.4"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-hard-d1-16",
+    "categoryKey": "ingestion-transformation",
+    "conceptId": "lambda-data-processing",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A Lambda function enriches records with a 30 GB reference dataset that a nightly job refreshes. All concurrent invocations must read the same files through ordinary file system calls.\n\nWhat should the data engineer configure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Raise the function's ephemeral storage (/tmp) to its maximum size",
+        "explanation": "Ephemeral storage tops out at 10 GB and belongs to one execution environment, so it is neither big enough nor shared."
+      },
+      {
+        "key": "B",
+        "text": "Mount an Amazon EFS file system through an EFS access point"
+      },
+      {
+        "key": "C",
+        "text": "Package the reference dataset as a Lambda layer for the function",
+        "explanation": "A function and all of its layers must fit in 250 MB unzipped, far below 30 GB."
+      },
+      {
+        "key": "D",
+        "text": "Bundle the reference dataset into a container image for the function",
+        "explanation": "A container image for Lambda can be at most 10 GB, and each nightly refresh would mean building and deploying a new image."
+      }
+    ],
+    "explanation": "A Lambda function connected to a VPC can mount an Amazon EFS file system through an access point at a local path. The file system is shared by all execution environments, is not bound by the /tmp or deployment package limits, and can be refreshed by another job while functions read it. Read more: https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-1",
+      "task-1.4"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-easy-d2-1",
+    "categoryKey": "data-store-management",
+    "conceptId": "choosing-data-store",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A mobile game stores one profile per player and reads it by player ID on every request. Traffic swings between hundreds and hundreds of thousands of requests per second. Reads must stay in single-digit milliseconds, and the team does not want to manage capacity.\n\nWhich data store fits this access pattern?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Redshift Serverless",
+        "explanation": "Redshift is a data warehouse for analytic queries over many rows, not for millisecond lookups of one item by key."
+      },
+      {
+        "key": "B",
+        "text": "Amazon Aurora PostgreSQL with read replicas",
+        "explanation": "Aurora serves key lookups, but its instances and replicas have to be sized and scaled for the traffic swings."
+      },
+      {
+        "key": "C",
+        "text": "An Amazon DocumentDB cluster with three instances",
+        "explanation": "DocumentDB can store a profile as a document, but its instances are sized by the team and do not absorb swings of this size on their own."
+      },
+      {
+        "key": "D",
+        "text": "Amazon DynamoDB in on-demand capacity mode"
+      }
+    ],
+    "explanation": "DynamoDB is a serverless key-value and document database with single-digit millisecond reads by key at any scale, and on-demand mode bills per request with no capacity to plan. Choosing a store starts from the access pattern: here it is a point lookup by a known key at high and variable volume. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-hard-d2-2",
+    "categoryKey": "data-store-management",
+    "conceptId": "redshift-data-in-out",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Analysts join an Amazon Redshift sales table with the current order status, which is held in an Aurora PostgreSQL operational database. The status changes minute by minute, and the team does not want a pipeline that copies the status table.\n\nWhich Redshift feature should the team use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A federated query on an external schema"
+      },
+      {
+        "key": "B",
+        "text": "A Redshift Spectrum external table",
+        "explanation": "Redshift Spectrum queries files in Amazon S3, not tables in a live Aurora database."
+      },
+      {
+        "key": "C",
+        "text": "A datashare from another Redshift namespace",
+        "explanation": "Data sharing gives live access to data in other Redshift namespaces, not to an Aurora database."
+      },
+      {
+        "key": "D",
+        "text": "A COPY command run on an hourly schedule",
+        "explanation": "COPY loads files into Redshift, so it needs an export pipeline and leaves the status up to an hour old."
+      }
+    ],
+    "explanation": "A federated query lets Redshift query live data in Amazon RDS and Aurora PostgreSQL or MySQL databases through an external schema, and join it with local tables, with no ETL copy. Spectrum does the same for files in S3, and data sharing for other Redshift warehouses. Read more: https://docs.aws.amazon.com/redshift/latest/dg/federated-overview.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/federated-overview.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dea-hard-d2-4",
+    "categoryKey": "data-store-management",
+    "conceptId": "open-table-formats",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A data lake table in S3 is queried with Amazon Athena. A new requirement says that single customer rows must be updated and deleted with SQL, that concurrent readers must see consistent snapshots, and that analysts can query the table as it was last week.\n\nWhich table design meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A Hive-style external table in Parquet with partition projection",
+        "explanation": "Athena cannot run row-level UPDATE or DELETE on a Hive-style table, and such a table keeps no earlier snapshots."
+      },
+      {
+        "key": "B",
+        "text": "An external table in ORC format, bucketed by customer ID",
+        "explanation": "Bucketing speeds up lookups by customer, but the table still has no row-level changes or time travel."
+      },
+      {
+        "key": "C",
+        "text": "An Apache Iceberg table"
+      },
+      {
+        "key": "D",
+        "text": "A view over tables that a nightly CTAS query rebuilds",
+        "explanation": "A nightly rebuild rewrites everything, is not transactional for readers and keeps no queryable history."
+      }
+    ],
+    "explanation": "Apache Iceberg is an open table format that adds ACID transactions on top of data files in S3. In Athena, Iceberg tables support row-level INSERT, UPDATE, DELETE and MERGE, snapshot isolation for readers, and time travel to an earlier snapshot. Plain Hive-style tables are append-and-overwrite only. Read more: https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-hard-d2-6",
+    "categoryKey": "data-store-management",
+    "conceptId": "glue-data-catalog",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An Athena table over S3 is partitioned by date, with paths such as dt=2026-11-28/. A new dt prefix appears every day and is invisible to queries until it is registered. The table has several thousand partitions that follow a regular date pattern. The team wants each new day to be queryable with nothing to run when data arrives.\n\nWhat should the team do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Run MSCK REPAIR TABLE on a daily schedule",
+        "explanation": "It works, but it is a command to run every day and it rescans the prefixes, which gets slower as partitions grow."
+      },
+      {
+        "key": "B",
+        "text": "Run an AWS Glue crawler on the table every hour",
+        "explanation": "A crawler is something to run and pay for, and a new day can stay invisible for up to an hour."
+      },
+      {
+        "key": "C",
+        "text": "Run ALTER TABLE ADD PARTITION from a Lambda function",
+        "explanation": "This registers each partition, but it is one more function to run and maintain for every arrival."
+      },
+      {
+        "key": "D",
+        "text": "Configure partition projection on the table"
+      }
+    ],
+    "explanation": "With partition projection, Athena computes the partition values and locations from table properties (here a date range and format) instead of reading them from the Data Catalog. New days are queryable as soon as the objects exist, nothing has to be registered, and planning is fast on tables with many partitions. Read more: https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-easy-d2-8",
+    "categoryKey": "data-store-management",
+    "conceptId": "s3-lifecycle",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "Application logs in S3 are read often for 30 days and almost never afterwards, but must be kept for one year and then removed. Waiting several hours to retrieve an old log is acceptable.\n\nWhich configuration gives the lowest storage cost with nothing to run?",
+    "options": [
+      {
+        "key": "A",
+        "text": "S3 Intelligent-Tiering as the storage class of every log object",
+        "explanation": "Intelligent-Tiering moves objects between access tiers automatically, but it does not delete them after a year."
+      },
+      {
+        "key": "B",
+        "text": "A lifecycle rule: S3 Glacier Flexible Retrieval at 30 days, expire at 365"
+      },
+      {
+        "key": "C",
+        "text": "S3 Object Lock in compliance mode with a 365-day retention period",
+        "explanation": "Object Lock stops objects from being deleted early; it neither lowers the storage cost nor removes them."
+      },
+      {
+        "key": "D",
+        "text": "A lifecycle rule that moves objects to S3 Standard-IA after 30 days",
+        "explanation": "Standard-IA costs more than the Glacier storage classes for data that is almost never read, and nothing expires."
+      }
+    ],
+    "explanation": "An S3 Lifecycle configuration has transition actions, which move objects to a cheaper storage class at a given age, and expiration actions, which delete them. One rule covers the whole requirement: transition at 30 days to an archive class whose retrieval takes minutes to hours, and expire at 365 days. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-veryhard-d2-9",
+    "categoryKey": "data-store-management",
+    "conceptId": "dynamodb-design",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A DynamoDB table holds session items that are useless 24 hours after they are created, and the table keeps growing. The team wants old sessions removed without paying write capacity for the deletes, and the application must never treat an expired session as valid.\n\nWhat should the team do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable DynamoDB Streams on the table with its 24-hour record retention",
+        "explanation": "The 24 hours apply to change records in the stream; the session items stay in the table."
+      },
+      {
+        "key": "B",
+        "text": "Run a scheduled Lambda function that scans the table and batch-deletes old items",
+        "explanation": "The scan consumes read capacity and every delete consumes write capacity, which the team wants to avoid."
+      },
+      {
+        "key": "C",
+        "text": "Enable TTL on an expiry attribute and rely on items vanishing at the expiry time",
+        "explanation": "TTL deletes items within a few days of expiry, so an expired session can still be returned by a read."
+      },
+      {
+        "key": "D",
+        "text": "Enable TTL on an epoch-seconds expiry attribute and filter out expired items on read"
+      }
+    ],
+    "explanation": "DynamoDB TTL deletes items whose TTL attribute, a Number holding Unix epoch time in seconds, lies in the past. The deletes consume no write throughput, but they happen in the background within a few days of expiry, not at the exact moment. Until then the item is still readable, so reads must filter on the expiry attribute. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-easy-d2-11",
+    "categoryKey": "data-store-management",
+    "conceptId": "schema-evolution",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company is migrating an Oracle data warehouse to Amazon Redshift. Hundreds of tables, views and stored procedures must be translated to the target's SQL dialect, with a report of what cannot be converted automatically.\n\nWhich tool is built for this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An AWS Glue crawler",
+        "explanation": "A crawler reads schemas into the Data Catalog; it does not convert them to another engine's dialect."
+      },
+      {
+        "key": "B",
+        "text": "An AWS DMS full-load task",
+        "explanation": "A full-load task copies the rows and creates only basic target tables; it does not translate views or stored procedures."
+      },
+      {
+        "key": "C",
+        "text": "AWS SCT"
+      },
+      {
+        "key": "D",
+        "text": "An Amazon Redshift federated query",
+        "explanation": "A federated query reads live data in a remote PostgreSQL or MySQL database from Redshift; it does not convert Oracle code objects."
+      }
+    ],
+    "explanation": "The AWS Schema Conversion Tool (AWS SCT) converts a source database schema and most of its code objects (views, stored procedures, functions) to a format compatible with the target engine, and produces an assessment report that lists what needs manual work. A Glue crawler only records table schemas in the Data Catalog; it does not rewrite views or procedures in another dialect. AWS DMS then moves the data, which is a separate step from converting the code. Read more: https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.4"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-veryhard-d2-12",
+    "categoryKey": "data-store-management",
+    "conceptId": "redshift-table-design",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "In Amazon Redshift, a 4-billion-row sales table is joined to a 300-million-row customers table on customer_id in most queries, and to three dimension tables of a few thousand rows each. All tables use EVEN distribution, and the query plans show large redistribution steps.\n\nWhich TWO changes reduce the data moved between nodes during these joins without a large increase in storage or load time? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Use DISTSTYLE ALL for the sales table",
+        "explanation": "ALL stores a full copy of the table on every node, which multiplies storage and load time for 4 billion rows."
+      },
+      {
+        "key": "B",
+        "text": "Set customer_id as the DISTKEY of both sales and customers"
+      },
+      {
+        "key": "C",
+        "text": "Make customer_id the SORTKEY of both tables and keep EVEN distribution",
+        "explanation": "Sorting helps scans and merge joins, but matching rows still sit on different nodes and must be redistributed."
+      },
+      {
+        "key": "D",
+        "text": "Use DISTSTYLE ALL for the three small dimension tables"
+      },
+      {
+        "key": "E",
+        "text": "Change the column compression encoding to ZSTD on every table",
+        "explanation": "Compression reduces storage and I/O; it does not change which node a row is stored on."
+      }
+    ],
+    "explanation": "Redshift joins fastest when matching rows are already on the same node. Distributing both large tables on the join column collocates them, and DISTSTYLE ALL puts a full copy of each small, slowly changing dimension table on every node, so neither join needs a redistribution step. ALL is unsuitable for a large, frequently loaded table. Read more: https://docs.aws.amazon.com/redshift/latest/dg/c_best-practices-best-dist-key.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/c_best-practices-best-dist-key.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-2",
+      "task-2.4"
+    ],
+    "correctKeys": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "aws-dea-easy-d3-2",
+    "categoryKey": "data-operations",
+    "conceptId": "data-preparation-quality",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "Analysts who do not write code need to clean a dataset: trim whitespace, standardise date formats and fill in missing values. They want to pick from prebuilt transformations in a visual interface, save the steps as a reusable recipe and run it as a job.\n\nWhich service fits?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An Athena for Apache Spark notebook",
+        "explanation": "A Spark notebook means writing PySpark code, which these analysts do not do."
+      },
+      {
+        "key": "B",
+        "text": "AWS Glue DataBrew"
+      },
+      {
+        "key": "C",
+        "text": "An AWS Glue interactive session",
+        "explanation": "Interactive sessions are for developing Glue Spark code in a notebook, not for point-and-click preparation."
+      },
+      {
+        "key": "D",
+        "text": "An Amazon EMR cluster with Apache Hive",
+        "explanation": "Hive on EMR means writing SQL scripts and running a cluster."
+      }
+    ],
+    "explanation": "AWS Glue DataBrew is a visual data preparation tool with more than 250 ready-made transformations. The chosen steps are saved as a recipe, and a recipe job applies it to the full dataset; a profile job reports statistics and data quality for a dataset. Read more: https://docs.aws.amazon.com/databrew/latest/dg/what-is.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/databrew/latest/dg/what-is.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-hard-d3-3",
+    "categoryKey": "data-operations",
+    "conceptId": "redshift-data-in-out",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A Lambda function must call a stored procedure on Amazon Redshift after each file load. The procedure takes several minutes. The team does not want to package a database driver, manage connections or keep the function running while it waits.\n\nWhat should the function do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Open a JDBC connection with a driver packaged in a Lambda layer",
+        "explanation": "This needs the driver and a managed connection, and the function has to stay alive until the statement ends."
+      },
+      {
+        "key": "B",
+        "text": "Call the Redshift Data API and check the statement's status later"
+      },
+      {
+        "key": "C",
+        "text": "Connect through an Amazon RDS Proxy endpoint in front of the cluster",
+        "explanation": "RDS Proxy pools connections for Amazon RDS and Aurora databases; it does not front Redshift."
+      },
+      {
+        "key": "D",
+        "text": "Start an Amazon Athena federated query that reaches the cluster through a connector",
+        "explanation": "A federated query lets Athena read Redshift tables with SELECT; it does not call a stored procedure on the cluster, and the connector is one more component to deploy."
+      }
+    ],
+    "explanation": "The Redshift Data API runs SQL through an AWS SDK call over HTTPS, with no drivers and no persistent connections. Calls are asynchronous: ExecuteStatement returns a statement ID at once, and the caller polls DescribeStatement or reacts to an EventBridge event when it finishes. Authentication uses Secrets Manager or temporary credentials. Read more: https://docs.aws.amazon.com/redshift/latest/mgmt/data-api.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/redshift/latest/mgmt/data-api.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-easy-d3-4",
+    "categoryKey": "data-operations",
+    "conceptId": "redshift-table-design",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A dashboard runs the same join and aggregation over large Amazon Redshift tables every few minutes. The base tables change about once an hour. The team wants the result precomputed and kept up to date by Redshift.\n\nWhich object should the team create?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A standard view",
+        "explanation": "A standard view stores only the query text, so the join and aggregation run again on every read."
+      },
+      {
+        "key": "B",
+        "text": "A late-binding view",
+        "explanation": "A late-binding view also stores no data; it only defers checking the underlying tables to query time."
+      },
+      {
+        "key": "C",
+        "text": "A temporary table in each session",
+        "explanation": "A temporary table lasts for one session, so every dashboard session would compute the result again."
+      },
+      {
+        "key": "D",
+        "text": "A materialized view with auto refresh"
+      }
+    ],
+    "explanation": "A materialized view stores the precomputed result of its query, so reads do not repeat the join and aggregation. Redshift can refresh it automatically when the base tables change, and in many cases incrementally. Read more: https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-overview.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-overview.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-veryhard-d3-5",
+    "categoryKey": "data-operations",
+    "conceptId": "sql-analytics",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A table daily_sales(sale_date, revenue) has one row per day.\n\nWhich expression returns, for each day, the 7-day rolling average of revenue (that day and the six days before it)?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AVG(revenue) OVER (ORDER BY sale_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)"
+      },
+      {
+        "key": "B",
+        "text": "SUM(revenue) OVER (ORDER BY sale_date ROWS UNBOUNDED PRECEDING) / 7",
+        "explanation": "This is the running total since the first day divided by 7, which keeps growing."
+      },
+      {
+        "key": "C",
+        "text": "AVG(revenue) OVER (ORDER BY sale_date ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING)",
+        "explanation": "The frame has seven rows, but they are the seven days before the current one; the day itself is left out."
+      },
+      {
+        "key": "D",
+        "text": "AVG(revenue) OVER (ORDER BY sale_date ROWS BETWEEN 7 PRECEDING AND CURRENT ROW)",
+        "explanation": "The frame has eight rows: the current day and the seven days before it."
+      }
+    ],
+    "explanation": "A rolling average is a window function with a frame that moves with the current row: ordered by date, covering the six preceding rows and the current one. That is seven rows in all. A frame of 7 PRECEDING AND CURRENT ROW holds eight rows, 7 PRECEDING AND 1 PRECEDING leaves out the current day, and UNBOUNDED PRECEDING is a running total since the first row. Read more: https://docs.aws.amazon.com/redshift/latest/dg/c_Window_functions.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/c_Window_functions.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dea-easy-d3-7",
+    "categoryKey": "data-operations",
+    "conceptId": "logging-monitoring",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A table was deleted from the AWS Glue Data Catalog yesterday. The team needs to know which IAM principal called DeleteTable, at what time and from which IP address.\n\nWhere is this recorded?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon CloudWatch metrics for AWS Glue",
+        "explanation": "Metrics are numeric time series about job runs; they do not name who called an API."
+      },
+      {
+        "key": "B",
+        "text": "VPC Flow Logs for the data lake VPC",
+        "explanation": "Flow logs record network traffic between IP addresses, not AWS API calls or their callers."
+      },
+      {
+        "key": "C",
+        "text": "AWS CloudTrail event history"
+      },
+      {
+        "key": "D",
+        "text": "The Glue job logs in CloudWatch Logs",
+        "explanation": "Job logs hold the output of job runs, not a record of Data Catalog API calls."
+      }
+    ],
+    "explanation": "CloudTrail records AWS API calls as events with the identity of the caller, the time, the source IP address and the request parameters. Management events such as glue:DeleteTable are in the event history for 90 days without any setup; a trail keeps them for longer in S3. Read more: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-hard-d3-10",
+    "categoryKey": "data-operations",
+    "conceptId": "data-preparation-quality",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An AWS Glue Spark job loads customer records into a data lake. Some incoming batches contain rows in which customer_id is missing (null). The job must check every batch while it runs and fail before writing when the rule is broken.\n\nWhat should the data engineer add?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An AWS Glue Schema Registry schema with compatibility checks enabled",
+        "explanation": "The registry validates the structure of a schema version, not whether the values in a column are filled."
+      },
+      {
+        "key": "B",
+        "text": "An AWS Glue Data Quality ruleset with an IsComplete rule, evaluated in the job"
+      },
+      {
+        "key": "C",
+        "text": "An AWS Glue crawler that logs schema changes in the target table",
+        "explanation": "A crawler compares column definitions; it does not look for empty values in rows."
+      },
+      {
+        "key": "D",
+        "text": "An Amazon Macie sensitive data discovery job on the output bucket",
+        "explanation": "Macie finds sensitive data in objects that are already written; it does not validate completeness."
+      }
+    ],
+    "explanation": "AWS Glue Data Quality evaluates rules written in DQDL, such as IsComplete \"customer_id\", against a dataset. The Evaluate Data Quality transform runs them inside an ETL job on the data in flight, and the job can be set to fail, or to route bad rows aside, when a rule does not pass. Read more: https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.4"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-veryhard-d3-11",
+    "categoryKey": "data-operations",
+    "conceptId": "glue-etl",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An AWS Glue 3.0 Spark job joins orders to customers on customer_id. In the join stage, the Spark UI shows most tasks finishing in seconds while a handful run for over an hour and spill to disk. About 40% of the orders carry the same placeholder customer_id.\n\nWhich change targets the cause?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add more workers to the job",
+        "explanation": "The rows with the placeholder key still hash to the same partition, so the same few tasks stay oversized."
+      },
+      {
+        "key": "B",
+        "text": "Enable Adaptive Query Execution with skew join handling"
+      },
+      {
+        "key": "C",
+        "text": "Enable job bookmarks on both of the source tables",
+        "explanation": "Bookmarks skip input from earlier runs; the skew in the rows that are processed remains."
+      },
+      {
+        "key": "D",
+        "text": "Repartition both inputs by customer_id before the join",
+        "explanation": "Partitioning by the skewed key puts all placeholder rows in one partition again."
+      }
+    ],
+    "explanation": "A few very long tasks next to many short ones is the signature of data skew: one join key holds a large share of the rows, so its partition is far bigger than the rest. Spark's Adaptive Query Execution detects skewed partitions in a join at run time and splits them. It is on by default from Glue 4.0 and is enabled with spark.sql.adaptive.enabled in Glue 3.0. Read more: https://docs.aws.amazon.com/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/optimize-shuffles.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/optimize-shuffles.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-3",
+      "task-3.4"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-easy-d4-1",
+    "categoryKey": "security-governance",
+    "conceptId": "secrets-credentials",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An AWS Glue job connects to an Amazon RDS for PostgreSQL database with a user name and password that are written in the script. The security team requires the password to be stored encrypted outside the code and changed automatically every 30 days.\n\nWhich option meets both requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An encrypted S3 object that the job downloads at start",
+        "explanation": "The object is encrypted at rest, but nothing changes the password in the file and in the database."
+      },
+      {
+        "key": "B",
+        "text": "A Systems Manager Parameter Store SecureString parameter",
+        "explanation": "A SecureString parameter is encrypted, but Parameter Store has no built-in rotation of database passwords."
+      },
+      {
+        "key": "C",
+        "text": "An AWS KMS customer managed key with automatic key rotation",
+        "explanation": "Key rotation renews the key material of the KMS key; the database password stays the same."
+      },
+      {
+        "key": "D",
+        "text": "An AWS Secrets Manager secret with automatic rotation"
+      }
+    ],
+    "explanation": "Secrets Manager stores the credentials encrypted with AWS KMS and can rotate them on a schedule: for Amazon RDS it changes the password in the database and in the secret together. The job reads the secret at run time through its IAM role, so no password is kept in the script. Read more: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-hard-d4-3",
+    "categoryKey": "security-governance",
+    "conceptId": "lake-formation",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "AWS Lake Formation governs a customers table that analysts query with Amazon Athena. Analysts on the EU team must see only the rows where region is 'EU', and must not see the email and phone columns. The data must stay in one table.\n\nWhat should the data engineer create?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An Athena workgroup for the team with its own result location",
+        "explanation": "A workgroup separates query settings, history and cost; it does not restrict what a query can read."
+      },
+      {
+        "key": "B",
+        "text": "An S3 bucket policy that limits the team to an EU prefix",
+        "explanation": "A bucket policy works on objects, so the data would have to be split by region, and columns cannot be hidden."
+      },
+      {
+        "key": "C",
+        "text": "A Lake Formation data filter with a row filter and excluded columns"
+      },
+      {
+        "key": "D",
+        "text": "An IAM policy that allows glue:GetTable on the customers table",
+        "explanation": "Catalog permissions in IAM apply to the whole table definition, not to chosen rows and columns."
+      }
+    ],
+    "explanation": "A Lake Formation data filter combines a row filter expression (region = 'EU') with a list of included or excluded columns. Granting SELECT on the table with that filter gives the team cell-level access, and integrated engines such as Athena and Redshift Spectrum enforce it, with no copy of the data. Read more: https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dea-hard-d4-6",
+    "categoryKey": "security-governance",
+    "conceptId": "privacy-governance",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An Amazon Redshift table payments has a card_number column. Support agents must see only the last four digits, and fraud analysts must see the full number. Both groups run the same queries on the same table, and the team does not want copies of the table or extra views.\n\nWhich feature meets this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A row-level security policy on the payments table",
+        "explanation": "Row-level security decides which rows a role sees, not how a column's values are shown."
+      },
+      {
+        "key": "B",
+        "text": "A column-level GRANT that leaves out card_number for support",
+        "explanation": "Without access to the column, the agents' queries fail instead of returning a masked value."
+      },
+      {
+        "key": "C",
+        "text": "AWS KMS encryption of the cluster with one key per group",
+        "explanation": "Encryption at rest is transparent to every database user who can query the table."
+      },
+      {
+        "key": "D",
+        "text": "Dynamic data masking policies attached to the column per role"
+      }
+    ],
+    "explanation": "With dynamic data masking, a masking policy defines an expression that rewrites a column's value at query time, and policies are attached to a column for specific users or roles with a priority. The stored data is unchanged: support sees a masked value and fraud analysts see the original, from the same table and the same SQL. Read more: https://docs.aws.amazon.com/redshift/latest/dg/t_ddm.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/t_ddm.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-4",
+      "task-4.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dea-hard-d4-7",
+    "categoryKey": "security-governance",
+    "conceptId": "logging-monitoring",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "AWS Glue jobs and Lambda functions write their application logs to Amazon CloudWatch Logs. For an audit, a data engineer must count the ERROR lines per log stream over the past 7 days, interactively, without moving the logs or adding infrastructure.\n\nWhat should the data engineer use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An export of the log groups to S3, queried with Athena",
+        "explanation": "It works, but the logs are moved and a table has to be defined before the first query."
+      },
+      {
+        "key": "B",
+        "text": "A CloudWatch Logs Insights query over the log groups"
+      },
+      {
+        "key": "C",
+        "text": "AWS CloudTrail event history, filtered by event source",
+        "explanation": "CloudTrail holds API calls made in the account, not the lines an application writes to its log."
+      },
+      {
+        "key": "D",
+        "text": "An OpenSearch Service domain fed by subscription filters",
+        "explanation": "A domain is infrastructure to run, and a subscription filter forwards new events only, not the past week."
+      }
+    ],
+    "explanation": "CloudWatch Logs Insights queries log groups in place with a purpose-built query language: filter on a pattern, then aggregate with stats count(*) by @logStream. There is nothing to provision, and it bills for the data a query scans. Athena or OpenSearch come in when logs are archived in S3 or need full-text dashboards. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-4",
+      "task-4.4"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dea-veryhard-d4-9",
+    "categoryKey": "security-governance",
+    "conceptId": "privacy-governance",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A regulation requires customer data and its backups to stay in eu-central-1 and eu-west-1. The company has 60 accounts in AWS Organizations, and the administrators of each account have broad IAM permissions.\n\nWhich control prevents anyone in those accounts from creating resources, snapshot copies or replicas in other Regions?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An identity-based policy with a Deny on aws:RequestedRegion, attached to every user and role",
+        "explanation": "The policy lives in the accounts whose administrators have broad IAM permissions, so they can detach or edit it."
+      },
+      {
+        "key": "B",
+        "text": "An AWS Config rule in each account that flags resources in other Regions",
+        "explanation": "A Config rule reports a resource after it exists; it does not stop the request."
+      },
+      {
+        "key": "C",
+        "text": "An IAM permissions boundary that each account's administrators attach",
+        "explanation": "It is managed by the same administrators it should restrain, so they can change or remove it."
+      },
+      {
+        "key": "D",
+        "text": "An SCP that denies requests when aws:RequestedRegion is outside the two Regions"
+      }
+    ],
+    "explanation": "A service control policy sets the maximum permissions for every principal in the member accounts it applies to, and account administrators cannot override it. A Deny with a condition on aws:RequestedRegion blocks API calls to any other Region, including cross-Region snapshot copies and replication targets, apart from the global services the policy exempts. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dea-c01",
+      "domain-4",
+      "task-4.5"
+    ],
+    "correctKey": "D"
+  }
+]

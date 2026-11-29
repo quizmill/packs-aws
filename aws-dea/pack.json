@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 2,
+  "id": "aws-dea",
+  "title": "AWS Data Engineer Associate",
+  "description": "Practice for the AWS Certified Data Engineer - Associate (DEA-C01) exam - ingesting and transforming data, managing data stores, operating pipelines, and data security and governance on AWS.",
+  "homeSubtitle": "Grind toward DEA-C01.",
+  "themeColor": "#ff9900",
+  "categories": [
+    {
+      "key": "ingestion-transformation",
+      "label": "Data Ingestion and Transformation",
+      "shortLabel": "Ingestion",
+      "icon": "🚰",
+      "weight": 0.34
+    },
+    {
+      "key": "data-store-management",
+      "label": "Data Store Management",
+      "shortLabel": "Data Stores",
+      "icon": "🗄️",
+      "weight": 0.26
+    },
+    {
+      "key": "data-operations",
+      "label": "Data Operations and Support",
+      "shortLabel": "Operations",
+      "icon": "🛠️",
+      "weight": 0.22
+    },
+    {
+      "key": "security-governance",
+      "label": "Data Security and Governance",
+      "shortLabel": "Security",
+      "icon": "🛡️",
+      "weight": 0.18
+    }
+  ],
+  "levelsLabel": "Tier",
+  "levels": [
+    {
+      "key": "easy",
+      "label": "Easy"
+    },
+    {
+      "key": "hard",
+      "label": "Hard"
+    },
+    {
+      "key": "veryhard",
+      "label": "Very hard"
+    }
+  ],
+  "exam": {
+    "label": "DEA-C01 exam",
+    "passPct": 72,
+    "scaled": true,
+    "questionCount": 65,
+    "durationMinutes": 130
+  },
+  "games": {},
+  "sources": [
+    {
+      "label": "Original",
+      "name": "quizmill exam-style questions",
+      "blurb": "Questions written for this pack in the official exam's style, each grounded in the public AWS documentation page named in its sourceRef.",
+      "url": "https://github.com/quizmill/packs-aws/tree/main/aws-dea"
+    },
+    {
+      "label": "AWS",
+      "name": "DEA-C01 exam guide",
+      "blurb": "Domains, weights and task statements follow the official AWS Certified Data Engineer - Associate (DEA-C01) exam guide.",
+      "url": "https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html"
+    }
+  ],
+  "upgrade": {
+    "title": "Get the full bank — 50 questions",
+    "url": "https://admin.quizmill.dev/v1/buy/aws-dea",
+    "price": "$3",
+    "blurb": "This app is a 30-question sample. The full bank has all 50 questions across the same four domains and three tiers, unlocks in place with a licence key under Packs → Have a licence key?, and gets new questions as updates.",
+    "packId": "aws-dea",
+    "unlockUrl": "https://sync.quizmill.dev"
+  }
+}
