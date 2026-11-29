@@ -1,0 +1,231 @@
+[
+  {
+    "id": "cloudwatch-agent-and-logs",
+    "title": "CloudWatch agent, logs and metric filters",
+    "body": "Amazon EC2 publishes the metrics the hypervisor can see: CPU, network, disk I/O, status checks. Anything measured inside the operating system needs the CloudWatch agent.\n\n- The agent publishes memory, disk space used and other guest metrics as custom metrics, and ships log files to CloudWatch Logs. The instance role needs the CloudWatchAgentServerPolicy permissions.\n- A metric filter on a log group turns matching log events into a metric as they arrive; an alarm on that metric gives alerting on log content with nothing to run.\n- A subscription filter streams matching events to Lambda, Firehose or another destination for processing.\n\nRead more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+    "commonMistakes": [
+      "Expecting memory or disk space metrics from EC2 without the agent.",
+      "Enabling detailed monitoring to get new metrics: it only shortens the period of the existing ones to 1 minute.",
+      "Writing a Lambda function to count log lines when a metric filter does it."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1"
+    ]
+  },
+  {
+    "id": "cloudwatch-alarms",
+    "title": "CloudWatch alarms and their actions",
+    "body": "A metric alarm watches one metric or metric math expression and is in OK, ALARM or INSUFFICIENT_DATA.\n\n- Actions an alarm can invoke directly: an Amazon SNS notification, an EC2 action (stop, terminate, reboot, recover), an Auto Scaling policy, a Lambda function, a Systems Manager OpsItem or incident.\n- The EC2 recover action on StatusCheckFailed_System moves an instance to healthy hardware with the same instance ID, private and Elastic IP addresses and EBS volumes.\n- A composite alarm takes its state from a rule over other alarms (AND, OR, NOT). It can name a suppressor alarm: while that alarm is in ALARM, the composite alarm's actions are held back.\n- 'Treat missing data as' decides what a gap in the metric means for the state.\n\nRead more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html",
+    "commonMistakes": [
+      "Using the reboot action for a failed host: a reboot stays on the same hardware.",
+      "Replacing an instance (Auto Scaling, new AMI launch) when the instance ID or private IP address has to survive.",
+      "Putting notifications on each underlying alarm as well as on the composite alarm, which brings the noise back."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1",
+      "task-1.2"
+    ]
+  },
+  {
+    "id": "eventbridge-rules",
+    "title": "EventBridge rules and targets",
+    "body": "A rule on an event bus matches events with an event pattern, or runs on a schedule, and sends them to targets.\n\n- EventBridge needs permission to invoke each target. For Lambda, SNS, SQS and CloudWatch Logs that is a resource-based policy on the target that allows events.amazonaws.com; other targets use an IAM role on the rule. The console adds the permission; the CLI, SDKs and CloudFormation leave it to you.\n- MatchedEvents shows the pattern matched; FailedInvocations shows the target could not be invoked.\n- An input transformer reshapes the event before delivery, and a dead-letter queue on a target keeps events that could not be delivered.\n- A bus policy controls who may put events on the bus, for example other accounts.\n\nRead more: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-troubleshooting.html",
+    "commonMistakes": [
+      "Editing the event pattern when MatchedEvents already rises: the problem is on the target side.",
+      "Confusing the event bus policy (who may send events) with the target's permissions (whom EventBridge may invoke)."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.2"
+    ]
+  },
+  {
+    "id": "systems-manager-operations",
+    "title": "Systems Manager: Run Command, State Manager, Patch Manager, Automation",
+    "body": "Systems Manager works on managed nodes: instances that run the SSM Agent, have an instance profile with the AmazonSSMManagedInstanceCore permissions, and can reach the Systems Manager endpoints. No inbound port is needed.\n\n- Run Command: run a document once on many nodes chosen by tag or ID.\n- State Manager: an association applies a document to its targets on a schedule, including nodes that appear later, so a configuration is kept in place.\n- Patch Manager: a patch baseline says which patches are approved (auto-approval rules can wait a number of days after release); patching runs in a maintenance window or association.\n- Automation: a runbook performs steps against AWS APIs (stop, resize, snapshot, remediate). It runs with the service role named as AutomationAssumeRole, or with the caller's permissions when none is given; starting it with a role needs iam:PassRole.\n- Session Manager: an interactive shell on one node, without SSH.\n\nRead more: https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html",
+    "commonMistakes": [
+      "Using Run Command for something that must stay true: it runs once.",
+      "Scheduling a maintenance window later to delay patches: the baseline's approval rules decide which patches install.",
+      "Assuming a runbook runs with elevated permissions by default: without an assume role it has the caller's."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-3",
+      "task-1.2",
+      "task-3.2"
+    ]
+  },
+  {
+    "id": "ebs-volume-types",
+    "title": "EBS volume types and performance",
+    "body": "- gp3: SSD with a baseline of 3,000 IOPS and 125 MiB/s at any size; more IOPS and throughput can be provisioned separately from size. Cheaper per GiB than gp2.\n- gp2: SSD whose IOPS follow its size, 3 IOPS per GiB, with burst credits for small volumes. BurstBalance falling to 0 means the volume is held to its baseline.\n- io1 and io2 Block Express: provisioned IOPS SSD for sustained high IOPS and low latency, at a higher price.\n- st1 and sc1: HDD for large sequential workloads; not for random I/O and not boot volumes.\n- Elastic Volumes changes type, size, IOPS and throughput while the volume is attached and in use.\n- The instance has its own EBS limits: a small instance type can cap a fast volume.\n\nRead more: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
+    "commonMistakes": [
+      "Growing a gp2 volume to buy IOPS when gp3 provisions them without the extra storage.",
+      "Choosing io2 where gp3 meets the IOPS at a lower price.",
+      "Picking an HDD type for a database because it is cheaper per GiB."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "ec2-auto-scaling",
+    "title": "EC2 Auto Scaling: policies, timers and instance refresh",
+    "body": "- Target tracking keeps a metric near a target value and manages its own alarms. Step scaling uses alarms and step sizes you define. Scheduled actions follow the clock. Predictive scaling forecasts from history, and in forecast only mode it does not scale.\n- Default instance warmup: a new instance's metrics are left out of the group's aggregated metrics until the warmup ends, so start-up load does not trigger more scaling.\n- Health check grace period: how long a new instance is spared from health check replacement.\n- Default cooldown: a pause between activities for simple scaling policies. Target tracking and step scaling fall back to it as their warmup only when no instance warmup is set.\n- A new launch template version applies to future launches. An instance refresh replaces running instances in batches while keeping a minimum healthy percentage in service.\n\nRead more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scale-based-on-demand.html",
+    "commonMistakes": [
+      "Reaching for the cooldown or the health check grace period when the problem is start-up metrics: that is the instance warmup.",
+      "Expecting a group to replace running instances because its launch template changed."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-3",
+      "task-2.1",
+      "task-3.1"
+    ]
+  },
+  {
+    "id": "route53-routing-and-failover",
+    "title": "Route 53 routing policies and health",
+    "body": "- Simple: one record. Weighted: answers in proportion to weights, for gradual releases. Latency: the Region with the lowest latency for the user. Failover: primary while healthy, otherwise secondary. Geolocation and geoproximity: by where the user is. Multivalue answer: several healthy records at random.\n- A record is skipped when its health check fails. An alias record to a load balancer can use Evaluate Target Health instead of a separate health check: it is healthy while the load balancer has healthy targets.\n- Alias records to AWS resources take their TTL from the target. For other records, the TTL sets how long resolvers keep an answer, and so how long a DNS failover takes to be seen.\n\nRead more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html",
+    "commonMistakes": [
+      "Expecting failover records to fail over with no health check and Evaluate Target Health off.",
+      "Creating health checks on a load balancer's IP addresses, which change.",
+      "Using latency routing to split traffic by percentage: that is weighted routing."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-5",
+      "task-2.2",
+      "task-5.2"
+    ]
+  },
+  {
+    "id": "rds-availability-and-recovery",
+    "title": "RDS: Multi-AZ, read replicas and point-in-time recovery",
+    "body": "- Multi-AZ DB instance: a synchronous standby in another Availability Zone that takes no traffic. On failover the endpoint name stays the same and its DNS record moves to the new primary, so clients must reconnect by name.\n- Multi-AZ DB cluster: one writer and two readable standbys, with faster failover.\n- Read replica: asynchronous copy for read scaling; it replays every change, including a mistaken delete, and promotion is manual.\n- Automated backups keep daily snapshots and transaction logs for up to 35 days. A point-in-time restore creates a new DB instance at any second in that period; it never rewinds the existing one.\n- RDS Proxy pools connections, which helps clients that open many short connections and shortens failover for them.\n\nRead more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+    "commonMistakes": [
+      "Treating the Multi-AZ standby as a place to send reads.",
+      "Treating a read replica as a backup: it has the bad change too.",
+      "Expecting a point-in-time restore to happen in place.",
+      "Caching the endpoint's IP address in the application."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.2",
+      "task-2.3"
+    ]
+  },
+  {
+    "id": "backup-and-versioning",
+    "title": "AWS Backup and S3 Versioning",
+    "body": "- AWS Backup: one place for backups across services (EBS, EC2, RDS, Aurora, DynamoDB, EFS, FSx, S3 and more). A backup plan holds schedules, retention and copies to other Regions or accounts; resources are assigned by tag or ARN; backups live in vaults, which can be locked.\n- Amazon Data Lifecycle Manager automates EBS snapshots and EBS-backed AMIs only.\n- S3 Versioning: an overwrite keeps the previous object as a noncurrent version, and a delete adds a delete marker. Removing the delete marker brings the object back.\n- Lifecycle rules manage the cost: noncurrent version expiration deletes old versions after a number of days; expiration of current versions removes the live objects.\n\nRead more: https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html",
+    "commonMistakes": [
+      "Using Data Lifecycle Manager for databases or file systems.",
+      "Expiring current versions when the aim is to clean up noncurrent ones.",
+      "Thinking a delete in a versioned bucket removes the data: it adds a delete marker."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.3"
+    ]
+  },
+  {
+    "id": "dr-strategies",
+    "title": "Disaster recovery strategies",
+    "body": "Four strategies, from cheapest and slowest to most expensive and fastest:\n\n- Backup and restore: only backups in the recovery Region. RPO and RTO in hours.\n- Pilot light: data replicated and live; application servers switched off or not deployed until a failover. RTO in tens of minutes.\n- Warm standby: a scaled-down but working copy that can take traffic at any time and is scaled up on failover. RTO in minutes.\n- Multi-site active/active: full capacity serving traffic in more than one Region. Near-zero RTO.\n\nRPO is how much data may be lost; RTO is how long recovery may take. Pick the cheapest strategy that meets both.\n\nRead more: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "commonMistakes": [
+      "Mixing up pilot light and warm standby: only the warm standby can serve requests without further action.",
+      "Choosing active/active when the stated RTO is met by something cheaper."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.3"
+    ]
+  },
+  {
+    "id": "cloudformation-stack-operations",
+    "title": "CloudFormation: updates, protection and StackSets",
+    "body": "- A change set previews what an update would add, modify or replace. Drift detection reports resources changed outside CloudFormation.\n- DeletionPolicy (Delete, Retain, Snapshot) says what happens to a resource when it leaves the stack or the stack is deleted. UpdateReplacePolicy does the same for the old resource when an update replaces it.\n- A stack policy protects resources during updates; termination protection blocks deletion of the stack.\n- A failed update rolls back. In UPDATE_ROLLBACK_FAILED the stack accepts no update: fix the cause and run ContinueUpdateRollback, skipping resources if needed.\n- StackSets deploy one template to many accounts and Regions. Service-managed permissions use AWS Organizations and can deploy automatically to accounts that join a target OU; self-managed permissions need roles in each account.\n\nRead more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacks.html",
+    "commonMistakes": [
+      "Using drift detection to preview an update: that is a change set.",
+      "Setting UpdateReplacePolicy when the case is stack deletion, or the reverse.",
+      "Trying to update or delete-and-recreate a stack in UPDATE_ROLLBACK_FAILED before continuing the rollback."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.1"
+    ]
+  },
+  {
+    "id": "organizations-scps",
+    "title": "AWS Organizations and service control policies",
+    "body": "A service control policy (SCP) attached to the root, an OU or an account limits what principals in the affected accounts can do. It grants nothing: a request needs an allow from identity or resource policies and must not be blocked by an SCP.\n\n- SCPs apply to every user and role in member accounts, including the root user and administrators, and cannot be changed from inside a member account.\n- They do not apply to the management account or to service-linked roles.\n- Typical uses: deny Regions with aws:RequestedRegion, deny leaving the organization, deny turning off CloudTrail or GuardDuty.\n- Permissions boundaries limit single roles or users inside an account; AWS Config rules detect after the fact.\n\nRead more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+    "commonMistakes": [
+      "Expecting an SCP to grant permissions.",
+      "Using a detective control (Config) where the requirement is to prevent.",
+      "Forgetting to exempt global services in a Region deny."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.1"
+    ]
+  },
+  {
+    "id": "kms-encryption",
+    "title": "AWS KMS and encryption at rest",
+    "body": "AWS services encrypt data with data keys that a KMS key protects, so reading encrypted data needs permission on the key as well as on the data.\n\n- SSE-KMS in S3: a download needs s3:GetObject and kms:Decrypt; an upload needs kms:GenerateDataKey.\n- A customer managed key has a key policy. IAM policies count only when the key policy allows the account to delegate; access from another account needs the key policy and an IAM policy.\n- AWS managed keys (aws/s3, aws/ebs) cannot be shared across accounts or have their policy edited.\n- Automatic key rotation replaces the key material and keeps the key ID; old data stays readable.\n- A key scheduled for deletion or disabled makes everything encrypted under it unreadable.\n\nRead more: https://docs.aws.amazon.com/kms/latest/developerguide/overview.html",
+    "commonMistakes": [
+      "Fixing an AccessDenied on an encrypted object with more S3 permissions when the key permission is missing.",
+      "Sharing a snapshot or object encrypted with an AWS managed key with another account."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.2"
+    ]
+  },
+  {
+    "id": "nat-and-vpc-endpoints",
+    "title": "NAT gateways and VPC endpoints",
+    "body": "- A subnet is public when its route table has a route to an internet gateway; an instance also needs a public IPv4 address to use it.\n- A NAT gateway sits in a public subnet and gives private instances outbound IPv4 access; private route tables point 0.0.0.0/0 at it. It is charged per hour and per gigabyte processed, and one per Availability Zone avoids a single point of failure.\n- An egress-only internet gateway does the same job for IPv6.\n- Gateway endpoints (Amazon S3 and DynamoDB) add a route to the service and cost nothing.\n- Interface endpoints (AWS PrivateLink) place network interfaces in subnets for most other services, charged per hour and per gigabyte.\n\nRead more: https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html",
+    "commonMistakes": [
+      "Sending S3 traffic through a NAT gateway when a gateway endpoint is free.",
+      "Using an egress-only internet gateway for IPv4.",
+      "Putting the NAT gateway in a private subnet."
+    ],
+    "tags": [
+      "domain-5",
+      "task-5.1"
+    ]
+  },
+  {
+    "id": "route53-resolver",
+    "title": "Route 53 Resolver: endpoints and DNS Firewall",
+    "body": "The Route 53 Resolver answers DNS queries inside every VPC, including names in private hosted zones associated with it.\n\n- Inbound endpoint: IP addresses in the VPC that on-premises DNS servers forward to, so the data centre can resolve private hosted zones.\n- Outbound endpoint with forwarding rules: the VPC forwards queries for named domains to on-premises DNS servers.\n- DNS Firewall: rule groups associated with a VPC allow, block or alert on queries for domain lists.\n- Resolver query logging records the queries made from a VPC.\n- A private hosted zone can be associated with VPCs only.\n\nRead more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html",
+    "commonMistakes": [
+      "Mixing the directions: inbound is into AWS, outbound is out of the VPC.",
+      "Blocking domains with network ACLs or security groups, which only know IP addresses and ports."
+    ],
+    "tags": [
+      "domain-5",
+      "task-5.1",
+      "task-5.2"
+    ]
+  },
+  {
+    "id": "security-groups-nacls-and-flow-logs",
+    "title": "Security groups, network ACLs and VPC flow logs",
+    "body": "- Security groups attach to network interfaces, have allow rules only, and are stateful: a reply is allowed whatever the rules in the other direction say.\n- Network ACLs attach to subnets, have numbered allow and deny rules evaluated in order, and are stateless: replies need their own rule, usually for the ephemeral ports 1024-65535.\n- VPC flow logs record accepted and rejected traffic per network interface. Inbound ACCEPT with outbound REJECT for the same connection points to a network ACL; a security group would have let the reply out.\n- Flow logs show addresses, ports and the decision, not packet contents.\n\nRead more: https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html",
+    "commonMistakes": [
+      "Adding security group rules for return traffic.",
+      "Forgetting the ephemeral port range in a custom network ACL.",
+      "Looking in CloudTrail for network traffic."
+    ],
+    "tags": [
+      "domain-5",
+      "task-5.3"
+    ]
+  }
+]
