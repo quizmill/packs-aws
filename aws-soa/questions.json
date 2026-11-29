@@ -1,0 +1,1956 @@
+[
+  {
+    "id": "aws-soa-easy-d1-1",
+    "categoryKey": "monitoring",
+    "conceptId": "cloudwatch-agent-and-logs",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An operations team graphs CPU utilization for its Amazon EC2 instances in Amazon CloudWatch. The team also needs memory utilization and disk space used for each instance, but CloudWatch has no such metrics for them.\n\nWhat should the team do to collect these metrics?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable detailed monitoring on the instances so that Amazon EC2 publishes its metrics at 1-minute intervals",
+        "explanation": "Detailed monitoring shortens the period of the metrics EC2 already publishes; memory and disk space are measured inside the operating system and are still missing."
+      },
+      {
+        "key": "B",
+        "text": "Install the CloudWatch agent on the instances and attach an instance role that allows it to publish metrics"
+      },
+      {
+        "key": "C",
+        "text": "Create a CloudWatch Logs metric filter that extracts memory values from the AWS CloudTrail log group",
+        "explanation": "CloudTrail records API calls made in the account; it holds no measurements from inside an instance."
+      },
+      {
+        "key": "D",
+        "text": "Turn on enhanced infrastructure metrics in AWS Compute Optimizer for the account that owns the instances",
+        "explanation": "Enhanced infrastructure metrics lengthens the history Compute Optimizer analyses for recommendations; it does not collect memory or disk metrics."
+      }
+    ],
+    "explanation": "EC2 publishes what the hypervisor can see: CPU, network, disk I/O and status checks. Memory and disk space used are visible only inside the guest, so the CloudWatch agent has to run there and publish them as custom metrics, with an instance role that carries the CloudWatchAgentServerPolicy permissions. Detailed monitoring only changes the period of the existing metrics. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-easy-d1-2",
+    "categoryKey": "monitoring",
+    "conceptId": "cloudwatch-agent-and-logs",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application on Amazon ECS writes its logs to a CloudWatch Logs log group. The operations team wants an alarm when more than 10 log lines that contain the word ERROR arrive within 5 minutes.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Subscribe an AWS Lambda function to the log group that counts ERROR lines and publishes a custom metric for an alarm",
+        "explanation": "This works, but it adds a function to write, run and maintain for something a metric filter does natively."
+      },
+      {
+        "key": "B",
+        "text": "Schedule a CloudWatch Logs Insights query every 5 minutes with Amazon EventBridge Scheduler and email the result",
+        "explanation": "Starting a query on a schedule and acting on its result needs custom code, and a query result is not an alarm."
+      },
+      {
+        "key": "C",
+        "text": "Create a metric filter on the log group for the term ERROR and a CloudWatch alarm on the metric that it publishes"
+      },
+      {
+        "key": "D",
+        "text": "Enable CloudTrail Insights on the account's trail and create an alarm on the Insights events that it delivers",
+        "explanation": "CloudTrail Insights looks for unusual API call and error rates in management events, not for words in application logs."
+      }
+    ],
+    "explanation": "A metric filter turns matching log events into a CloudWatch metric as they are ingested, and an alarm on that metric with a threshold of 10 over a 5-minute period does the rest with nothing to run. A subscribed Lambda function reaches the same result with more to maintain, and the other two options do not look at the application's log lines as an alarm source. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-veryhard-d1-3",
+    "categoryKey": "monitoring",
+    "conceptId": "cloudwatch-alarms",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A service has CloudWatch alarms on latency, error rate and queue depth. Each one pages the on-call engineer through an Amazon SNS topic. Deployments run at unpredictable times and briefly push all three alarms into ALARM. A fourth alarm, deploy-in-progress, is in ALARM for the duration of every deployment.\n\nThe team wants no pages while a deployment is running, without changing how the three alarms are evaluated. Which solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a composite alarm over the three alarms with deploy-in-progress as its actions suppressor, and move the SNS action to it"
+      },
+      {
+        "key": "B",
+        "text": "Use Amazon EventBridge Scheduler to call DisableAlarmActions on the three alarms at the start of each deployment window",
+        "explanation": "Deployments start at unpredictable times, so there is no window for a schedule to line up with."
+      },
+      {
+        "key": "C",
+        "text": "Add an SNS subscription filter policy to the on-call topic that drops messages published while a deployment is running",
+        "explanation": "A filter policy matches the attributes or body of each message, and an alarm notification says nothing about whether a deployment is running."
+      },
+      {
+        "key": "D",
+        "text": "Set each alarm to treat missing data as not breaching so that gaps during a deployment no longer change its state",
+        "explanation": "The metrics are present and breaching during a deployment, so the missing-data setting changes nothing."
+      }
+    ],
+    "explanation": "A composite alarm takes its state from a rule over other alarms and can name a suppressor alarm: while the suppressor is in ALARM the composite alarm still changes state but its actions are held back. With the SNS action on the composite alarm only, the three underlying alarms keep evaluating as before and nobody is paged during a deployment, whenever it starts. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-suppression.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-suppression.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-hard-d1-4",
+    "categoryKey": "monitoring",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A company runs workloads in 20 AWS accounts in one organization. The operations team wants CloudWatch dashboards in a central account that graph metrics and show alarms from all 20 accounts, and wants to search the accounts' log groups from the same place.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a CloudWatch metric stream in each account that delivers to Amazon Data Firehose and an S3 bucket in the central account",
+        "explanation": "Metric streams copy metric data out to another store; the central account's CloudWatch dashboards still cannot graph it, and logs and alarms are not covered."
+      },
+      {
+        "key": "B",
+        "text": "Build the dashboards in each of the 20 accounts and share them with the central team by using dashboard sharing",
+        "explanation": "A shared dashboard shows the data of the account that owns it, so the team would still have 20 separate dashboards."
+      },
+      {
+        "key": "C",
+        "text": "Create an organization trail in AWS CloudTrail that delivers events from all 20 accounts to the central account",
+        "explanation": "An organization trail centralises API activity; it carries no metrics, alarms or application logs."
+      },
+      {
+        "key": "D",
+        "text": "Set up CloudWatch cross-account observability with the central account as the monitoring account and link the 20 source accounts"
+      }
+    ],
+    "explanation": "With cross-account observability, a monitoring account is linked to source accounts and can then use their metrics, log groups, traces and alarms in its own dashboards, alarms and Logs Insights queries, with no copies of the data. Linking can be done for a whole organization. The other options either move data elsewhere or keep each account's view separate. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-easy-d1-5",
+    "categoryKey": "monitoring",
+    "conceptId": "cloudwatch-alarms",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A licensed application runs on a single EBS-backed Amazon EC2 instance. The licence is bound to the instance ID and private IP address. If the underlying host fails, the instance must come back on healthy hardware without operator action, with the same instance ID, private IP address and Elastic IP address.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a CloudWatch alarm on StatusCheckFailed_Instance for the instance with the EC2 reboot action",
+        "explanation": "A reboot keeps the instance on the same host, and the instance status check reports problems inside the instance, not a failed host."
+      },
+      {
+        "key": "B",
+        "text": "Create a CloudWatch alarm on StatusCheckFailed_System for the instance with the EC2 recover action"
+      },
+      {
+        "key": "C",
+        "text": "Place the instance in an Auto Scaling group with a minimum, maximum and desired capacity of 1",
+        "explanation": "The group replaces a failed instance with a new one, which has a different instance ID."
+      },
+      {
+        "key": "D",
+        "text": "Create a daily AMI with Amazon Data Lifecycle Manager and launch from the latest AMI after a failed status check",
+        "explanation": "An instance launched from an AMI is a new instance with a new instance ID, and someone has to launch it."
+      }
+    ],
+    "explanation": "The system status check fails when the problem is with the host. An alarm on StatusCheckFailed_System can invoke the EC2 recover action directly, and a recovered instance is moved to healthy hardware with the same instance ID, private IP addresses, Elastic IP addresses and EBS volumes. Replacing the instance, through Auto Scaling or from an AMI, changes the instance ID the licence depends on. Read more: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-hard-d1-6",
+    "categoryKey": "monitoring",
+    "conceptId": "eventbridge-rules",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An engineer used the AWS CLI to create an Amazon EventBridge rule on the default event bus. The rule matches EC2 instance state-change events and has an AWS Lambda function as its target. When instances stop, the rule's MatchedEvents metric rises, but FailedInvocations rises with it and the function's log group stays empty. The function runs normally when it is invoked from the console.\n\nWhat should the engineer do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add a resource-based policy to the default event bus that allows the account to call events:PutEvents",
+        "explanation": "An event bus policy controls who may send events to the bus; here the events already arrive and match the rule."
+      },
+      {
+        "key": "B",
+        "text": "Change the rule's event pattern so that it matches the aws.ec2 source and the stopped state",
+        "explanation": "MatchedEvents is rising, so the pattern already matches the events."
+      },
+      {
+        "key": "C",
+        "text": "Add a statement to the function's resource-based policy that lets events.amazonaws.com invoke it for this rule"
+      },
+      {
+        "key": "D",
+        "text": "Attach a dead-letter queue to the rule's target and replay the events that arrive in the queue",
+        "explanation": "A dead-letter queue keeps the events that could not be delivered; it does not remove the reason they fail."
+      }
+    ],
+    "explanation": "EventBridge needs permission to invoke a Lambda target, granted in the function's resource-based policy to the events.amazonaws.com principal. The console adds that statement when a rule is created there; the CLI, an SDK or CloudFormation do not, so the rule matches and every invocation fails before the function runs. Adding the permission with lambda add-permission, scoped to the rule's ARN, fixes it. Read more: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-troubleshooting.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-troubleshooting.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-veryhard-d1-7",
+    "categoryKey": "monitoring",
+    "conceptId": "systems-manager-operations",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Operators must be able to resize EC2 instances by running one approved AWS Systems Manager Automation runbook, which stops the instance, changes its type and starts it. The operators' own IAM permissions must not include any EC2 actions.\n\nHow should a CloudOps engineer set this up?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Give the runbook a service role that has the EC2 permissions, and allow operators to start that runbook and pass that role"
+      },
+      {
+        "key": "B",
+        "text": "Allow operators to start the runbook without naming a role, so that Automation runs under its service-linked role",
+        "explanation": "When no role is given, Automation runs the steps with the permissions of the user who started it, and the operators have no EC2 permissions."
+      },
+      {
+        "key": "C",
+        "text": "Allow operators the three EC2 actions, with a condition that the request is made through Systems Manager",
+        "explanation": "This still puts EC2 actions in the operators' permissions, which the requirement rules out."
+      },
+      {
+        "key": "D",
+        "text": "Have operators send the AWS-RunShellScript document to the instance, which calls the EC2 API with its instance profile",
+        "explanation": "A script running on the instance ends when the instance stops, so it cannot go on to change the type and start it again."
+      }
+    ],
+    "explanation": "A runbook can name a service role (AutomationAssumeRole) that Automation assumes to run its steps. The role holds the EC2 permissions; operators need only ssm:StartAutomationExecution on that runbook and iam:PassRole on that role, so they can resize through the runbook and in no other way. Without an assume role the steps run with the caller's own permissions and fail. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/automation-setup.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/automation-setup.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-easy-d1-8",
+    "categoryKey": "monitoring",
+    "conceptId": "ebs-volume-types",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A 500 GiB gp2 volume holds the data of a database on Amazon EC2. The database now needs 6,000 IOPS sustained through the working day, and the volume has to stay attached and in use.\n\nWhich change meets the requirement at the LOWEST cost?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Modify the volume to io2 Block Express and provision 6,000 IOPS on it",
+        "explanation": "This meets the IOPS target, but io2 costs more per GiB and per provisioned IOPS than gp3."
+      },
+      {
+        "key": "B",
+        "text": "Increase the size of the gp2 volume to 2,000 GiB to raise its baseline",
+        "explanation": "At 3 IOPS per GiB this reaches 6,000 IOPS, but it pays for 1,500 GiB of storage nobody needs."
+      },
+      {
+        "key": "C",
+        "text": "Modify the volume to st1, which has a lower price per GiB than gp2",
+        "explanation": "st1 is an HDD volume type built for large sequential reads and writes; it cannot sustain thousands of random IOPS."
+      },
+      {
+        "key": "D",
+        "text": "Modify the volume to gp3 and provision 6,000 IOPS on it"
+      }
+    ],
+    "explanation": "A gp2 volume's performance is tied to its size: 3 IOPS per GiB, so 1,500 IOPS at 500 GiB with bursts to 3,000. gp3 separates the two: every volume starts at 3,000 IOPS and more can be provisioned for a small charge, at a lower price per GiB than gp2. Elastic Volumes changes the type while the volume stays attached. io2 and a larger gp2 volume both reach 6,000 IOPS at a higher price. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-hard-d1-9",
+    "categoryKey": "monitoring",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Hundreds of AWS Lambda functions query an Amazon RDS for MySQL DB instance. During traffic spikes the functions open so many connections that the database returns \"Too many connections\" errors, and much of its CPU goes on opening and closing connections.\n\nWhich solution addresses this with the LEAST change to the application code?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a read replica of the DB instance and send the functions' read queries to the replica's endpoint",
+        "explanation": "Splitting reads from writes needs code changes, and write connections still pile up on the primary instance."
+      },
+      {
+        "key": "B",
+        "text": "Create an RDS Proxy for the DB instance and point the functions at the proxy endpoint"
+      },
+      {
+        "key": "C",
+        "text": "Put an Amazon ElastiCache cluster in front of the DB instance and cache the query results in it",
+        "explanation": "Caching needs new logic in every function, and writes and uncached queries still open database connections."
+      },
+      {
+        "key": "D",
+        "text": "Convert the DB instance to a Multi-AZ deployment so that the standby instance takes half of the connections",
+        "explanation": "The standby of a Multi-AZ DB instance deployment accepts no connections; it exists for failover."
+      }
+    ],
+    "explanation": "RDS Proxy keeps a pool of database connections and shares them among clients, so thousands of short-lived function invocations reuse a small number of connections instead of each opening its own. The only application change is the endpoint. A replica or a cache both need code changes and leave the connection churn on the primary in place. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-hard-d1-10",
+    "categoryKey": "monitoring",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Field offices on four continents upload 50 GB video files over the internet to one Amazon S3 bucket in us-east-1. Uploads are slow from the distant offices, and a dropped connection forces the whole file to be sent again.\n\nWhich TWO changes address these problems? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable S3 Transfer Acceleration on the bucket and upload to its accelerate endpoint"
+      },
+      {
+        "key": "B",
+        "text": "Enable S3 Cross-Region Replication from the bucket to a bucket near each office",
+        "explanation": "Replication copies objects after they have arrived in us-east-1; it does not shorten the upload."
+      },
+      {
+        "key": "C",
+        "text": "Add a lifecycle rule that moves the bucket's objects to S3 Intelligent-Tiering",
+        "explanation": "A storage class changes what stored objects cost, not how fast they are uploaded."
+      },
+      {
+        "key": "D",
+        "text": "Upload each file with multipart upload so that parts are sent in parallel and retried on their own"
+      },
+      {
+        "key": "E",
+        "text": "Enable S3 Versioning on the bucket so that an interrupted upload keeps its progress",
+        "explanation": "Versioning keeps earlier versions of completed objects; an upload that never finished is not a version."
+      }
+    ],
+    "explanation": "Transfer Acceleration sends the upload to the nearest CloudFront edge location and carries it to the bucket over the AWS network, which helps most over long distances. Multipart upload splits the file into parts that upload in parallel and are retried individually, so a dropped connection costs one part instead of 50 GB. Replication, storage classes and versioning act on objects that are already stored. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKeys": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "id": "aws-soa-veryhard-d1-11",
+    "categoryKey": "monitoring",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A tightly coupled HPC job runs on 16 instances in a cluster placement group. An engineer tries to launch 8 more instances of the same type into the group and receives an InsufficientInstanceCapacity error. The job needs all 24 instances in the group for low-latency networking.\n\nWhat should the engineer do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Launch the 8 instances into a subnet in another Availability Zone as members of the same placement group",
+        "explanation": "A cluster placement group sits inside a single Availability Zone."
+      },
+      {
+        "key": "B",
+        "text": "Change the group's strategy to spread so that the 8 instances can be placed on other racks",
+        "explanation": "A spread placement group puts each instance on distinct hardware and holds 7 running instances per Availability Zone, which gives up the close packing the job needs."
+      },
+      {
+        "key": "C",
+        "text": "Stop and start all the instances in the placement group, then try the launch again"
+      },
+      {
+        "key": "D",
+        "text": "Move the 16 instances to a partition placement group and launch the 8 instances into a new partition",
+        "explanation": "Partitions separate groups of instances onto different racks to limit correlated failures; they do not pack instances together for low latency."
+      }
+    ],
+    "explanation": "A cluster placement group packs instances close together in one Availability Zone, so adding instances later can fail when the hardware around the running ones is full. Stopping and starting all the instances in the group lets EC2 place them again on hardware that has room for the whole group, after which the launch can succeed. Spread and partition groups do the opposite of what the job needs. Read more: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-easy-d2-1",
+    "categoryKey": "reliability",
+    "conceptId": "ec2-auto-scaling",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A web tier runs in an Amazon EC2 Auto Scaling group behind an Application Load Balancer. The team wants the group to add and remove instances so that average CPU utilization stays near 50%, with as little configuration to maintain as possible.\n\nWhich scaling policy should the team use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A target tracking scaling policy on the group's average CPU utilization with a target value of 50"
+      },
+      {
+        "key": "B",
+        "text": "A step scaling policy with CloudWatch alarms at 40%, 50%, 60% and 70% average CPU utilization",
+        "explanation": "Step scaling can hold the group near 50%, but the team has to create and tune the alarms and the size of each step."
+      },
+      {
+        "key": "C",
+        "text": "Scheduled actions that raise the desired capacity each morning and lower it again each evening",
+        "explanation": "Scheduled actions follow the clock, not CPU utilization."
+      },
+      {
+        "key": "D",
+        "text": "A predictive scaling policy in forecast only mode that is based on average CPU utilization",
+        "explanation": "In forecast only mode the policy produces forecasts and does not change the group's capacity."
+      }
+    ],
+    "explanation": "A target tracking policy needs one metric and one target value: Auto Scaling creates and manages the CloudWatch alarms itself and adjusts capacity to keep the metric near the target. Step scaling does the same job with alarms and step sizes the team maintains, scheduled actions ignore load, and a forecast-only predictive policy does not scale. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-veryhard-d2-2",
+    "categoryKey": "reliability",
+    "conceptId": "ec2-auto-scaling",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An Auto Scaling group uses a target tracking policy on average CPU utilization. A new instance spends about 5 minutes building caches at close to 100% CPU before it can serve requests. The group's default instance warmup is 60 seconds. During a scale-out, the start-up load keeps the group's average above the target, so the group launches more instances than the traffic needs and then scales in again.\n\nThe team wants new instances left out of the group's aggregated metrics until they have finished starting. What should the team change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Set the group's health check grace period to 300 seconds",
+        "explanation": "The grace period delays health check replacement of a new instance; its CPU still counts toward the group's metrics."
+      },
+      {
+        "key": "B",
+        "text": "Set the group's default cooldown to 300 seconds",
+        "explanation": "The default cooldown spaces out simple scaling activities; a target tracking policy falls back to it only when no instance warmup is set, and here one is."
+      },
+      {
+        "key": "C",
+        "text": "Enable detailed monitoring in the group's launch template",
+        "explanation": "Detailed monitoring reports the same start-up CPU every minute, which makes the group react to it sooner."
+      },
+      {
+        "key": "D",
+        "text": "Raise the group's default instance warmup to 300 seconds"
+      }
+    ],
+    "explanation": "While an instance is warming up, Auto Scaling does not count its metrics toward the group's aggregated metrics. A 60-second warmup ends long before the 5-minute start-up does; at 300 seconds the start-up CPU no longer looks like load and the policy stops over-launching. The health check grace period and the default cooldown are different timers: one protects a new instance from being replaced as unhealthy, the other spaces out simple scaling activities. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-easy-d2-3",
+    "categoryKey": "reliability",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A product catalogue site reads from an Amazon RDS for PostgreSQL DB instance. Most requests repeat the same few hundred queries, the data changes a few times a day, and the database's CPU is close to its limit at peak.\n\nWhich change reduces the read load on the database the MOST?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Convert the DB instance to a Multi-AZ deployment with one standby instance",
+        "explanation": "The standby of a Multi-AZ DB instance deployment cannot be read from; it is there for failover."
+      },
+      {
+        "key": "B",
+        "text": "Change the DB instance's storage from gp3 to io2 and provision more IOPS",
+        "explanation": "The database is short of CPU, not storage performance, and the same queries would still run."
+      },
+      {
+        "key": "C",
+        "text": "Cache the query results in Amazon ElastiCache and read from the cache first"
+      },
+      {
+        "key": "D",
+        "text": "Put DynamoDB Accelerator (DAX) in front of the DB instance as a read cache",
+        "explanation": "DAX is a cache for Amazon DynamoDB tables; it does not work with RDS."
+      }
+    ],
+    "explanation": "When the same queries repeat and the data rarely changes, an in-memory cache answers most reads without touching the database: the application looks in ElastiCache first and queries the database only on a miss. A Multi-AZ standby serves no reads, faster storage does not remove the queries, and DAX belongs to DynamoDB. Read more: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-hard-d2-4",
+    "categoryKey": "reliability",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An Amazon DynamoDB table uses provisioned capacity with auto scaling. Several times a day, at unpredictable moments, write traffic jumps from almost nothing to its peak within seconds, and writes are throttled for the first minutes of each spike. Between spikes the table is nearly idle.\n\nWhich change stops the throttling with the LEAST operational effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Raise the maximum write capacity in the table's auto scaling settings",
+        "explanation": "The spikes are throttled because auto scaling takes minutes to react, not because it reaches its ceiling."
+      },
+      {
+        "key": "B",
+        "text": "Switch the table to on-demand capacity mode"
+      },
+      {
+        "key": "C",
+        "text": "Add a DynamoDB Accelerator (DAX) cluster in front of the table",
+        "explanation": "DAX caches reads; every write still goes to the table and is throttled there."
+      },
+      {
+        "key": "D",
+        "text": "Lower the target utilization in the table's auto scaling settings to 50%",
+        "explanation": "Headroom is a share of consumed capacity, and between spikes consumption is almost nothing, so the table is still provisioned low when a spike begins."
+      }
+    ],
+    "explanation": "DynamoDB auto scaling raises provisioned capacity after CloudWatch alarms see sustained consumption, which takes minutes, so a jump from idle to peak in seconds is throttled whatever the maximum is. On-demand mode has no capacity to provision: the table serves requests as they come, up to double its previous peak at once, which suits spiky, unpredictable traffic on a mostly idle table. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-easy-d2-5",
+    "categoryKey": "reliability",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "The targets behind an Application Load Balancer are all marked unhealthy. The application listens on port 8080 and answers GET /health with status 200. The target group's health check requests the path / on the traffic port and expects 200, and the application answers / with a 302 redirect to /login.\n\nWhat should an engineer change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable sticky sessions on the target group",
+        "explanation": "Stickiness binds a client's requests to one target; it has no effect on health checks."
+      },
+      {
+        "key": "B",
+        "text": "Set the target group's health check path to /health"
+      },
+      {
+        "key": "C",
+        "text": "Increase the target group's deregistration delay to 300 seconds",
+        "explanation": "The deregistration delay controls how long in-flight requests may finish on a target that is leaving."
+      },
+      {
+        "key": "D",
+        "text": "Raise the target group's unhealthy threshold count to 10",
+        "explanation": "Every check still receives a 302, so the targets become unhealthy a little later."
+      }
+    ],
+    "explanation": "A target is healthy when the health check request returns one of the success codes, 200 here. The path / returns 302, so every check fails. Pointing the check at /health, which returns 200, makes the targets healthy. Adding 302 to the success codes would also pass, but it would no longer test the application. Read more: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-hard-d2-6",
+    "categoryKey": "reliability",
+    "conceptId": "route53-routing-and-failover",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An application runs in two Regions, each behind an Application Load Balancer. Amazon Route 53 has two failover alias records for the application's name: the primary points to the load balancer in Region A and the secondary to the one in Region B. No health check is associated with either record. In a test, every target behind the primary load balancer was stopped, yet Route 53 kept answering with the primary record.\n\nWhich change makes Route 53 fail over, with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Lower the TTL of the primary alias record to 60 seconds",
+        "explanation": "An alias record to a load balancer takes its TTL from the target and cannot be given one; a TTL also does not decide which record is healthy."
+      },
+      {
+        "key": "B",
+        "text": "Create a Route 53 health check on the load balancer's current IP addresses and attach it to the primary record",
+        "explanation": "A load balancer's IP addresses change over time, so a health check on today's addresses goes stale."
+      },
+      {
+        "key": "C",
+        "text": "Change both records to weighted routing with weights of 100 and 0",
+        "explanation": "Without health information Route 53 keeps answering with the record that has all the weight."
+      },
+      {
+        "key": "D",
+        "text": "Set Evaluate Target Health to Yes on the primary alias record"
+      }
+    ],
+    "explanation": "With Evaluate Target Health turned on, an alias record to a load balancer is healthy only while the load balancer has healthy targets, so Route 53 answers with the secondary record when the primary's targets are all down. No separate health check is needed. Alias TTLs are not configurable, and health checks on a load balancer's IP addresses break when the addresses change. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-complex-configs.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-complex-configs.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-veryhard-d2-7",
+    "categoryKey": "reliability",
+    "conceptId": "rds-availability-and-recovery",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An application uses an Amazon RDS for PostgreSQL Multi-AZ DB instance. In a failover test, RDS promoted the standby in under two minutes, but the application stayed down for 20 minutes, until it was restarted. The application resolves the database endpoint once at start-up and keeps the IP address.\n\nWhat should the team change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Make the application resolve the DB endpoint name each time it reconnects"
+      },
+      {
+        "key": "B",
+        "text": "Add a Route 53 failover record that points to the standby instance's own endpoint",
+        "explanation": "The standby of a Multi-AZ DB instance deployment has no endpoint of its own to point a record at."
+      },
+      {
+        "key": "C",
+        "text": "Create a read replica in a third Availability Zone and promote it when the primary fails",
+        "explanation": "Promoting a replica is a manual step that produces a new endpoint, and the application would still hold the old address."
+      },
+      {
+        "key": "D",
+        "text": "Convert the deployment to a Multi-AZ DB cluster with two readable standby instances",
+        "explanation": "A Multi-AZ DB cluster fails over faster, but an application that keeps the old writer's IP address still connects to the wrong place."
+      }
+    ],
+    "explanation": "In a Multi-AZ failover the DB instance's endpoint name stays the same and RDS changes the DNS record behind it to point at the new primary. A client that reconnects by name, and does not cache the address beyond the record's TTL, reaches the new primary on its own. This application held the old IP address, so it kept calling an instance that was no longer the primary. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-easy-d2-8",
+    "categoryKey": "reliability",
+    "conceptId": "backup-and-versioning",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company must back up its Amazon EBS volumes, Amazon RDS DB instances, Amazon DynamoDB tables and Amazon EFS file systems every day, keep the backups for 35 days, and manage all of it in one place. Resources tagged backup=daily must be picked up automatically.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Data Lifecycle Manager policies that target the tag backup=daily",
+        "explanation": "Data Lifecycle Manager automates EBS snapshots and EBS-backed AMIs; it does not back up RDS, DynamoDB or EFS."
+      },
+      {
+        "key": "B",
+        "text": "An Amazon EventBridge schedule that invokes a Lambda function to call each service's backup API",
+        "explanation": "This can work, but the function, its error handling and the deletion of old backups all have to be written and maintained."
+      },
+      {
+        "key": "C",
+        "text": "An AWS Backup plan with a daily rule and a resource assignment by the tag backup=daily"
+      },
+      {
+        "key": "D",
+        "text": "Each service's own automated backups, with the retention period set to 35 days where there is one",
+        "explanation": "RDS and DynamoDB have their own continuous backups, but EBS and EFS do not, and nothing is managed in one place."
+      }
+    ],
+    "explanation": "AWS Backup is the central service for this: a backup plan holds the schedule and the 35-day retention, and a resource assignment selects resources by tag across the supported services, so a newly tagged volume, table, database or file system is included from the next run. Data Lifecycle Manager covers only EBS, and the other options spread the work across services or custom code. Read more: https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-hard-d2-9",
+    "categoryKey": "reliability",
+    "conceptId": "rds-availability-and-recovery",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "At 14:05 a faulty script deleted rows from one table in an Amazon RDS for MySQL DB instance. Automated backups are enabled with a 7-day retention period, and the DB instance has one read replica. The team must get the deleted rows back and lose as little other data as possible.\n\nWhich approach should the team take?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Restore the DB instance to 14:04 as a new DB instance and copy the deleted rows back from it"
+      },
+      {
+        "key": "B",
+        "text": "Restore the most recent automated daily snapshot as a new DB instance and copy the rows back from it",
+        "explanation": "The snapshot is from the daily backup window, so rows written to the table since then are missing from it."
+      },
+      {
+        "key": "C",
+        "text": "Restore the existing DB instance in place to 14:04 by using point-in-time recovery",
+        "explanation": "RDS restores to a point in time by creating a new DB instance; it does not rewind the existing one."
+      },
+      {
+        "key": "D",
+        "text": "Promote the DB instance's read replica and point the application at the promoted instance",
+        "explanation": "The replica applied the same delete moments after the primary did."
+      }
+    ],
+    "explanation": "Automated backups keep daily snapshots and transaction logs, so the DB instance can be restored to any second within the retention period, here the minute before the script ran. The restore always creates a new DB instance; copying the rows back from it leaves everything written after 14:05 in place. The daily snapshot is older, and a replica replays the delete. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-hard-d2-10",
+    "categoryKey": "reliability",
+    "conceptId": "backup-and-versioning",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An Amazon S3 bucket holds reports that users sometimes overwrite or delete by mistake. The company wants to be able to get the earlier copy back for 90 days, and to stop paying for earlier copies once they are older than that.\n\nWhich TWO steps meet these requirements? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable MFA delete on the bucket",
+        "explanation": "MFA delete adds a second factor to permanent deletes; it removes nothing after 90 days, and a bucket with MFA delete cannot have a lifecycle configuration."
+      },
+      {
+        "key": "B",
+        "text": "Enable S3 Versioning on the bucket"
+      },
+      {
+        "key": "C",
+        "text": "Add a lifecycle rule that expires current versions of objects 90 days after they were created",
+        "explanation": "This removes the live reports once they are 90 days old, not the superseded copies."
+      },
+      {
+        "key": "D",
+        "text": "Add a lifecycle rule that moves objects to S3 Glacier Flexible Retrieval after 90 days",
+        "explanation": "A transition archives the current object; it keeps no earlier copy, and an overwrite still replaces it."
+      },
+      {
+        "key": "E",
+        "text": "Add a lifecycle rule that permanently deletes noncurrent versions after 90 days"
+      }
+    ],
+    "explanation": "With versioning on, an overwrite keeps the previous object as a noncurrent version and a delete only adds a delete marker, so the earlier copy can be restored. A lifecycle rule with a noncurrent version expiration of 90 days then removes those copies for good once they have been noncurrent for 90 days, which ends their storage cost. Expiring current versions would delete the reports themselves. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKeys": [
+      "B",
+      "E"
+    ]
+  },
+  {
+    "id": "aws-soa-veryhard-d2-11",
+    "categoryKey": "reliability",
+    "conceptId": "dr-strategies",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A company is choosing a disaster recovery strategy for its order system. Data must replicate continuously to a second Region. Application servers in that Region must be running at all times at reduced capacity, so that the team can send them test traffic whenever it likes, and must scale to full size during a failover. The company does not want to pay for full production capacity in both Regions.\n\nWhich strategy fits?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pilot light",
+        "explanation": "In a pilot light the data is live in the second Region but the application servers are switched off or not deployed until a failover, so they cannot take test traffic."
+      },
+      {
+        "key": "B",
+        "text": "Backup and restore",
+        "explanation": "Backup and restore keeps only backups in the second Region; nothing is running there, and data is as old as the last backup."
+      },
+      {
+        "key": "C",
+        "text": "Warm standby"
+      },
+      {
+        "key": "D",
+        "text": "Multi-site active/active",
+        "explanation": "Active/active runs full production capacity in both Regions, which is the cost the company wants to avoid."
+      }
+    ],
+    "explanation": "A warm standby is a scaled-down but fully working copy of the workload in the second Region: it can handle requests at any time and is scaled up when a failover happens. A pilot light also replicates the data but keeps the servers off, so it cannot serve traffic without further action; active/active meets the requirements at the price of full capacity twice. Read more: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-easy-d3-1",
+    "categoryKey": "deployment",
+    "conceptId": "cloudformation-stack-operations",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "Before updating a production AWS CloudFormation stack, an engineer wants to see which resources the new template would add, modify or replace, without changing anything yet.\n\nWhat should the engineer do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Run drift detection on the stack",
+        "explanation": "Drift detection compares the deployed resources with the stack's current template, not with a proposed one."
+      },
+      {
+        "key": "B",
+        "text": "Create a change set for the stack and review it"
+      },
+      {
+        "key": "C",
+        "text": "Check the new template with the ValidateTemplate API",
+        "explanation": "Validation checks that the template is well formed; it does not show its effect on the stack."
+      },
+      {
+        "key": "D",
+        "text": "Apply a stack policy that denies all update actions",
+        "explanation": "A stack policy blocks updates to the resources it covers; it shows nothing about what an update would do."
+      }
+    ],
+    "explanation": "A change set is a preview: CloudFormation compares the stack with the proposed template and parameters and lists each resource it would add, modify or remove, including whether a modification needs a replacement. Nothing changes until the change set is executed. Drift detection answers a different question, whether resources were changed outside CloudFormation. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-hard-d3-2",
+    "categoryKey": "deployment",
+    "conceptId": "cloudformation-stack-operations",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An AWS CloudFormation stack contains an Amazon RDS DB instance. When the stack is deleted, the DB instance should be deleted with it, but CloudFormation must take a final snapshot of it first.\n\nWhat should the engineer configure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "UpdateReplacePolicy: Snapshot on the DB instance resource",
+        "explanation": "UpdateReplacePolicy applies when a stack update replaces the resource, not when the stack is deleted."
+      },
+      {
+        "key": "B",
+        "text": "Termination protection on the stack",
+        "explanation": "Termination protection stops the stack from being deleted at all; it takes no snapshot."
+      },
+      {
+        "key": "C",
+        "text": "A stack policy that denies Update:Delete on the DB instance resource",
+        "explanation": "A stack policy governs stack updates; it is not consulted when the stack is deleted."
+      },
+      {
+        "key": "D",
+        "text": "DeletionPolicy: Snapshot on the DB instance resource"
+      }
+    ],
+    "explanation": "The DeletionPolicy attribute says what happens to a resource when it is removed from a stack or the stack is deleted. With Snapshot, CloudFormation creates a snapshot of a resource that supports one, such as an RDS DB instance, and then deletes it. UpdateReplacePolicy covers the other case, the old physical resource left behind when an update replaces it. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-veryhard-d3-3",
+    "categoryKey": "deployment",
+    "conceptId": "cloudformation-stack-operations",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An update to an AWS CloudFormation stack failed, and the rollback failed as well because the role CloudFormation used lacked permission to modify one resource. The stack is in the UPDATE_ROLLBACK_FAILED state. The missing permission has since been granted. The stack and its other resources must be kept.\n\nWhat should the engineer do next?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Run ContinueUpdateRollback on the stack so that it finishes returning to its last working state"
+      },
+      {
+        "key": "B",
+        "text": "Submit the corrected template with UpdateStack so that the stack moves forward to the new version",
+        "explanation": "A stack in UPDATE_ROLLBACK_FAILED cannot be updated until the rollback has completed."
+      },
+      {
+        "key": "C",
+        "text": "Delete the stack with its resources retained, then import the resources into a new stack",
+        "explanation": "This rebuilds a stack that can be repaired where it is, and retaining resources is an option only for a stack whose deletion has failed."
+      },
+      {
+        "key": "D",
+        "text": "Run drift detection on the stack, then execute a change set that removes the drift",
+        "explanation": "A change set cannot be executed while the stack is in UPDATE_ROLLBACK_FAILED."
+      }
+    ],
+    "explanation": "UPDATE_ROLLBACK_FAILED means CloudFormation could not return every resource to its previous state, and the stack accepts no update until it does. Once the cause is fixed, here the missing permission, ContinueUpdateRollback retries the rollback and brings the stack to UPDATE_ROLLBACK_COMPLETE, from where it can be updated again. A resource that cannot be rolled back can be named for skipping. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-continueupdaterollback.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-continueupdaterollback.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-veryhard-d3-4",
+    "categoryKey": "deployment",
+    "conceptId": "cloudformation-stack-operations",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A security team must deploy an AWS Config rule from a CloudFormation template to every account in an AWS Organizations OU, in three Regions. Accounts that join the OU later must receive it without anyone taking action.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A stack set with self-managed permissions that targets the account IDs currently in the OU",
+        "explanation": "Self-managed permissions need an execution role created in each account, and an account that joins later has to be added to the stack set by hand."
+      },
+      {
+        "key": "B",
+        "text": "A stack set with service-managed permissions that targets the OU, with automatic deployment enabled"
+      },
+      {
+        "key": "C",
+        "text": "A nested stack in the management account with one child stack for each member account",
+        "explanation": "Nested stacks create their resources in the same account and Region as the parent stack."
+      },
+      {
+        "key": "D",
+        "text": "An AWS RAM resource share that shares the management account's stack with the OU",
+        "explanation": "AWS RAM shares certain resource types such as subnets; a CloudFormation stack is not one of them."
+      }
+    ],
+    "explanation": "A stack set deploys one template as stack instances across accounts and Regions. With service-managed permissions it uses the organization's trusted access, so no roles have to be created in member accounts, and with automatic deployment enabled it creates stack instances in accounts that join the target OU and removes them from accounts that leave. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-easy-d3-5",
+    "categoryKey": "deployment",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team rebuilds its base AMI by hand every month: it launches an instance, applies patches, installs agents, runs tests, creates the image and copies it to two other Regions.\n\nWhich AWS service automates this as a recurring pipeline?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS Systems Manager Patch Manager",
+        "explanation": "Patch Manager patches running instances; it does not build, test and distribute AMIs."
+      },
+      {
+        "key": "B",
+        "text": "Amazon Data Lifecycle Manager",
+        "explanation": "Data Lifecycle Manager schedules AMIs of existing instances as backups; it does not patch, install or test anything."
+      },
+      {
+        "key": "C",
+        "text": "EC2 Image Builder"
+      },
+      {
+        "key": "D",
+        "text": "Amazon EC2 launch templates",
+        "explanation": "A launch template records launch settings, including which AMI to use; it does not create images."
+      }
+    ],
+    "explanation": "An EC2 Image Builder pipeline does these steps on a schedule: it starts from a base image, applies build components such as updates and agents, runs test components, creates the AMI and distributes copies to the Regions and accounts named in its distribution settings. Read more: https://docs.aws.amazon.com/imagebuilder/latest/userguide/what-is-image-builder.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/imagebuilder/latest/userguide/what-is-image-builder.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-easy-d3-6",
+    "categoryKey": "deployment",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A network team owns one VPC in a central account. Application teams in other accounts of the same organization must launch their own Amazon EC2 instances and Amazon RDS databases into subnets of that VPC, while the network team keeps control of its route tables and network ACLs.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Share the subnets with the other accounts by using AWS Resource Access Manager"
+      },
+      {
+        "key": "B",
+        "text": "Create VPC peering connections between the central VPC and a VPC in each account",
+        "explanation": "Peering connects separate VPCs; the teams' resources would still be in their own VPCs."
+      },
+      {
+        "key": "C",
+        "text": "Offer the central VPC to the other accounts as an AWS PrivateLink endpoint service",
+        "explanation": "An endpoint service gives access to one service behind a load balancer; it does not let other accounts launch resources into the VPC."
+      },
+      {
+        "key": "D",
+        "text": "Deploy the VPC's template to each account with CloudFormation StackSets",
+        "explanation": "This creates a separate VPC in every account, each with its own route tables and network ACLs."
+      }
+    ],
+    "explanation": "With VPC sharing, the account that owns a VPC shares subnets through AWS RAM with other accounts in its organization. Those accounts create and manage their own resources in the shared subnets, while the owner keeps the VPC, subnets, route tables and network ACLs. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-hard-d3-7",
+    "categoryKey": "deployment",
+    "conceptId": "ec2-auto-scaling",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "The launch template of an Amazon EC2 Auto Scaling group has a new version with a patched AMI. All 40 running instances must be replaced by instances from the new version this afternoon, while at least 90% of the group's capacity stays in service.\n\nWhich approach does this with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Set the new version as the launch template's default and wait for the group to replace its instances",
+        "explanation": "The group uses a new template version for future launches; it does not replace instances that are already running."
+      },
+      {
+        "key": "B",
+        "text": "Set a maximum instance lifetime of one day on the group",
+        "explanation": "Maximum instance lifetime replaces instances as they reach that age, spread over a longer period, not on request."
+      },
+      {
+        "key": "C",
+        "text": "Start an instance refresh on the group with a minimum healthy percentage of 90"
+      },
+      {
+        "key": "D",
+        "text": "Use two scheduled actions that set the desired capacity to 0 and then back to 40",
+        "explanation": "With a desired capacity of 0 the group terminates every instance at once."
+      }
+    ],
+    "explanation": "An instance refresh replaces the instances in a group in batches with ones launched from the group's current launch template, and keeps the share of capacity given as the minimum healthy percentage in service while it does so. Changing the template alone affects only future launches. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-overview.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-overview.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-easy-d3-8",
+    "categoryKey": "deployment",
+    "conceptId": "systems-manager-operations",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An engineer must run the same diagnostic shell command on 200 Linux instances in private subnets. The instances are managed nodes in AWS Systems Manager, and their security groups allow no inbound traffic.\n\nWhich option does this with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "EC2 Instance Connect",
+        "explanation": "EC2 Instance Connect opens an SSH connection, which needs inbound access to port 22, and it reaches one instance at a time."
+      },
+      {
+        "key": "B",
+        "text": "Session Manager",
+        "explanation": "Session Manager needs no inbound port, but it opens an interactive shell on one node at a time."
+      },
+      {
+        "key": "C",
+        "text": "A new user data script in the launch template",
+        "explanation": "User data runs when an instance first starts, not on instances that are already running."
+      },
+      {
+        "key": "D",
+        "text": "Run Command with the AWS-RunShellScript document"
+      }
+    ],
+    "explanation": "Run Command sends a document, here AWS-RunShellScript with the command as its parameter, to any number of managed nodes chosen by tag, resource group or ID. The SSM Agent on each node fetches and runs it over an outbound connection, so no inbound port is needed, and the output is collected per node. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-hard-d3-9",
+    "categoryKey": "deployment",
+    "conceptId": "systems-manager-operations",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A company patches its production Amazon EC2 instances with Patch Manager every Sunday. Policy says a security patch may be installed in production only once it has been available for 7 days, so that it can be tried in development first.\n\nWhich configuration enforces this policy?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A maintenance window for production that is scheduled 7 days after the development window",
+        "explanation": "The window sets when patching runs; a patch released the day before is still installed."
+      },
+      {
+        "key": "B",
+        "text": "A patch baseline for production with an auto-approval rule that approves patches 7 days after release"
+      },
+      {
+        "key": "C",
+        "text": "A State Manager association for production that runs AWS-RunPatchBaseline with the Scan operation",
+        "explanation": "A scan reports which approved patches are missing; it does not decide which patches are approved."
+      },
+      {
+        "key": "D",
+        "text": "A Systems Manager Inventory association for production that records each patch's release date",
+        "explanation": "Inventory collects metadata from the nodes; it does not control what Patch Manager installs."
+      }
+    ],
+    "explanation": "A patch baseline defines which patches are approved for installation. An auto-approval rule can approve patches a set number of days after their release, so a production baseline with a 7-day delay keeps anything newer out of production, while a development baseline with no delay installs it straight away. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-predefined-and-custom-patch-baselines.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-predefined-and-custom-patch-baselines.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-veryhard-d3-10",
+    "categoryKey": "deployment",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An Amazon S3 bucket has an event notification that sends s3:ObjectCreated:* events for the prefix uploads/ to an AWS Lambda function. A second team now needs the same events in its Amazon SQS queue. Adding a second notification configuration for the same prefix and event type is rejected.\n\nWhich change delivers every event to both consumers?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add the queue's configuration with the suffix filter .* so that the two configurations differ",
+        "explanation": "Filters are literal strings, not patterns, so this configuration would match only keys that end in the characters .*"
+      },
+      {
+        "key": "B",
+        "text": "Grant the second team s3:GetBucketNotification so that its queue can poll the bucket for events",
+        "explanation": "S3 pushes events to destinations named in the bucket's configuration; there is nothing for a queue to poll."
+      },
+      {
+        "key": "C",
+        "text": "Send the notification to an Amazon SNS topic and subscribe both the function and the queue to it"
+      },
+      {
+        "key": "D",
+        "text": "Enable CloudTrail data events for the bucket and deliver the trail's log files to the queue",
+        "explanation": "A trail delivers log files to an S3 bucket some minutes later; it does not put S3 events on a queue."
+      }
+    ],
+    "explanation": "Notification configurations for the same event type may not have overlapping prefixes and suffixes, so one event cannot be sent to two destinations directly. Publishing it to an SNS topic and subscribing the function and the queue fans it out to both. Sending the bucket's events to Amazon EventBridge and using rules is the other way to reach several targets. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-hard-d3-11",
+    "categoryKey": "deployment",
+    "conceptId": "systems-manager-operations",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Every Amazon EC2 instance tagged env=prod must have the CloudWatch agent installed with the company's configuration. This must cover instances launched later, and the configuration must be put back if someone changes it on an instance.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A State Manager association that targets the tag env=prod and reapplies the agent setup on a schedule"
+      },
+      {
+        "key": "B",
+        "text": "A Run Command invocation that targets the tag env=prod and installs and configures the agent",
+        "explanation": "A command runs once on the instances that exist at that moment; later instances and later changes are missed."
+      },
+      {
+        "key": "C",
+        "text": "A user data script in the launch template that installs and configures the agent",
+        "explanation": "User data runs when an instance first starts; it does not reach running instances or undo later changes."
+      },
+      {
+        "key": "D",
+        "text": "A Patch Manager patch baseline that lists the CloudWatch agent as an approved patch",
+        "explanation": "A patch baseline decides which patches may be installed; it does not apply an agent's configuration."
+      }
+    ],
+    "explanation": "A State Manager association binds a document to a set of targets and a schedule. It is applied to every instance that matches the tag, including new ones when they appear, and again at each scheduled run, which puts the configuration back if it has drifted. A single Run Command or a user data script applies it once. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-state.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-state.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-easy-d4-1",
+    "categoryKey": "security",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "IAM users in an operations group may stop production Amazon EC2 instances, but only when they have signed in with multi-factor authentication (MFA).\n\nWhat should be added to the policy statement that allows ec2:StopInstances?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A condition that aws:SecureTransport is true",
+        "explanation": "aws:SecureTransport tests whether the request was sent over TLS, not how the user signed in."
+      },
+      {
+        "key": "B",
+        "text": "A condition that aws:PrincipalTag/mfa is true",
+        "explanation": "This tests a tag attached to the user, which says nothing about the sign-in."
+      },
+      {
+        "key": "C",
+        "text": "A condition that aws:MultiFactorAuthPresent is true"
+      },
+      {
+        "key": "D",
+        "text": "A condition that aws:TokenIssueTime is within the last hour",
+        "explanation": "aws:TokenIssueTime is the time temporary credentials were issued; it does not show that MFA was used."
+      }
+    ],
+    "explanation": "The global condition key aws:MultiFactorAuthPresent is true when the credentials that sign the request were obtained with MFA. Adding it as a condition to the Allow statement means the action is allowed only for an MFA-authenticated session. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-hard-d4-2",
+    "categoryKey": "security",
+    "conceptId": "organizations-scps",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Compliance requires that nobody in the accounts of the Workloads OU, account administrators included, can create resources outside eu-west-1 and eu-central-1.\n\nWhich control enforces this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A permissions boundary in each account that limits every role to the two Regions",
+        "explanation": "A boundary applies to the roles it is attached to, and an account administrator can create a role without it."
+      },
+      {
+        "key": "B",
+        "text": "A service control policy on the OU that denies requests whose aws:RequestedRegion is another Region"
+      },
+      {
+        "key": "C",
+        "text": "An AWS Config rule in each account that flags resources created in other Regions",
+        "explanation": "A Config rule reports a resource after it has been created; it does not stop the request."
+      },
+      {
+        "key": "D",
+        "text": "An account setting in each account that disables every Region except the two",
+        "explanation": "Regions that are enabled by default cannot be disabled; the setting exists for opt-in Regions."
+      }
+    ],
+    "explanation": "A service control policy sets the upper limit of what any principal in the affected accounts can do, administrators included, and cannot be changed from inside a member account. A Deny statement with a condition on aws:RequestedRegion blocks requests to other Regions; global services such as IAM are usually exempted in the statement so that they keep working. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-hard-d4-3",
+    "categoryKey": "security",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An auditor asks which Amazon S3 buckets, IAM roles and AWS KMS keys in an organization's accounts can be accessed by principals outside the organization.\n\nWhich option answers this with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "IAM credential reports from each account",
+        "explanation": "A credential report lists an account's users and the state of their passwords, access keys and MFA devices."
+      },
+      {
+        "key": "B",
+        "text": "Amazon Macie with automated sensitive data discovery",
+        "explanation": "Macie examines S3 buckets and their contents; it does not analyse role trust policies or key policies."
+      },
+      {
+        "key": "C",
+        "text": "AWS Trusted Advisor security checks",
+        "explanation": "Trusted Advisor flags items such as open bucket permissions; it does not work out who outside the organization can assume a role or use a key."
+      },
+      {
+        "key": "D",
+        "text": "IAM Access Analyzer with the organization as the zone of trust"
+      }
+    ],
+    "explanation": "An external access analyzer in IAM Access Analyzer reads the resource-based policies of supported resource types, among them S3 buckets, IAM role trust policies and KMS keys, and produces a finding for each resource that a principal outside the zone of trust can reach. With the organization as the zone of trust, the findings are the list the auditor asked for. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-easy-d4-4",
+    "categoryKey": "security",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team wants to be told whenever a security group allows SSH from 0.0.0.0/0, to see for each security group a history of how its rules have changed, and to have the offending rule removed automatically.\n\nWhich AWS service provides this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS Config with a managed rule and a remediation action"
+      },
+      {
+        "key": "B",
+        "text": "Amazon GuardDuty with findings exported to Amazon S3",
+        "explanation": "GuardDuty detects threats from activity logs; it does not evaluate resource configurations against rules."
+      },
+      {
+        "key": "C",
+        "text": "Amazon Inspector with network reachability findings",
+        "explanation": "Inspector reports ports that can be reached on an instance; it keeps no history of security group changes and removes nothing."
+      },
+      {
+        "key": "D",
+        "text": "AWS CloudTrail Insights on the account's trail",
+        "explanation": "CloudTrail Insights detects unusual rates of API calls and errors."
+      }
+    ],
+    "explanation": "AWS Config records every configuration change to a resource as a timeline and evaluates resources against rules. The managed rule restricted-ssh marks a security group noncompliant when it allows SSH from anywhere, and a remediation action, a Systems Manager Automation runbook, can remove the rule automatically. Read more: https://docs.aws.amazon.com/config/latest/developerguide/remediation.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-veryhard-d4-5",
+    "categoryKey": "security",
+    "conceptId": "kms-encryption",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An IAM user has a policy that allows s3:GetObject on every object in an Amazon S3 bucket in the same account. The bucket policy does not mention the user, and no policy that applies to the user contains an explicit deny. Downloads fail with AccessDenied. The objects are encrypted with SSE-KMS under a customer managed key.\n\nWhich change is MOST likely to fix the downloads?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add a bucket policy statement that allows the user s3:GetObject",
+        "explanation": "In the same account the allow in the user's own policy is enough for S3; a second allow adds nothing."
+      },
+      {
+        "key": "B",
+        "text": "Allow the user kms:Decrypt on the customer managed key"
+      },
+      {
+        "key": "C",
+        "text": "Allow the user s3:ListBucket on the bucket",
+        "explanation": "s3:ListBucket changes what S3 returns for a missing key; it does not let the user read an object."
+      },
+      {
+        "key": "D",
+        "text": "Turn off S3 Block Public Access for the bucket",
+        "explanation": "Block Public Access limits public access; the user is an authenticated principal in the bucket's own account."
+      }
+    ],
+    "explanation": "To return an object encrypted with SSE-KMS, S3 calls AWS KMS on behalf of the requester to decrypt the object's data key, so the requester needs kms:Decrypt on the key as well as s3:GetObject. With a customer managed key that permission comes from the key policy, or from an IAM policy when the key policy allows the account to delegate. Without it the download is denied although the S3 permission is in place. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-easy-d4-6",
+    "categoryKey": "security",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application on Amazon ECS reads its database password from an environment variable written in the task definition. The security team wants the password stored encrypted, fetched at run time, and rotated automatically every 30 days.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS Systems Manager Parameter Store with a SecureString parameter",
+        "explanation": "A SecureString parameter is encrypted and can be fetched at run time, but Parameter Store has no built-in rotation."
+      },
+      {
+        "key": "B",
+        "text": "AWS KMS with a customer managed key that has automatic key rotation",
+        "explanation": "Key rotation replaces the key material of the KMS key; the database password stays the same."
+      },
+      {
+        "key": "C",
+        "text": "AWS AppConfig with a hosted configuration profile",
+        "explanation": "AppConfig deploys application configuration; it does not rotate database credentials."
+      },
+      {
+        "key": "D",
+        "text": "AWS Secrets Manager with a rotation schedule"
+      }
+    ],
+    "explanation": "Secrets Manager stores the password encrypted with a KMS key, returns it through an API call or an ECS secret reference at run time, and rotates it on a schedule: it changes the password in the database and in the secret together. Parameter Store covers storage and retrieval but leaves rotation to custom code. Read more: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-hard-d4-7",
+    "categoryKey": "security",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A public AWS Certificate Manager (ACM) certificate on an Application Load Balancer was issued with DNS validation and has renewed itself in past years. This year ACM reports that the renewal is pending validation, and the certificate expires in 20 days. A month ago an engineer removed CNAME records that looked unused from the domain's public hosted zone.\n\nWhich action fixes this and keeps renewal automatic?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Recreate the certificate's validation CNAME record in the hosted zone"
+      },
+      {
+        "key": "B",
+        "text": "Import a certificate from a third-party CA and attach it to the listener",
+        "explanation": "ACM does not renew imported certificates."
+      },
+      {
+        "key": "C",
+        "text": "Request the certificate again in us-east-1 and attach it to the load balancer",
+        "explanation": "us-east-1 is where certificates for CloudFront must be; a load balancer uses a certificate from its own Region."
+      },
+      {
+        "key": "D",
+        "text": "Remove the certificate from the listener and attach it again",
+        "explanation": "Renewal depends on ACM being able to validate the domain, not on when the certificate was attached."
+      }
+    ],
+    "explanation": "ACM renews a DNS-validated public certificate automatically as long as the certificate is in use and the validation CNAME record is still in the domain's DNS. The clean-up removed that record, so ACM cannot validate the domain and the renewal waits. Putting the record back, with the name and value ACM shows for the certificate, lets the renewal complete now and in later years. Read more: https://docs.aws.amazon.com/acm/latest/userguide/dns-renewal-validation.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/acm/latest/userguide/dns-renewal-validation.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-veryhard-d4-8",
+    "categoryKey": "security",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Amazon GuardDuty reports that temporary credentials issued to the IAM role of an Amazon EC2 instance are being used from an IP address outside AWS. The application on the instance must be able to keep using the role.\n\nWhich action stops the stolen credentials from working straight away?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Terminate the instance and let its Auto Scaling group launch a replacement",
+        "explanation": "Credentials that have already been issued stay valid until they expire, whether or not the instance still exists."
+      },
+      {
+        "key": "B",
+        "text": "Rotate the role's access keys in the IAM console",
+        "explanation": "A role has no long-term access keys to rotate; it issues temporary credentials."
+      },
+      {
+        "key": "C",
+        "text": "Revoke the role's active sessions so that credentials issued before now are denied"
+      },
+      {
+        "key": "D",
+        "text": "Remove the role's instance profile from the instance and attach it again",
+        "explanation": "Credentials that were issued before the change remain valid until they expire."
+      }
+    ],
+    "explanation": "Temporary credentials cannot be deleted, and they stay valid until they expire. Revoking active sessions attaches a policy to the role that denies every request signed with credentials issued before that moment, which cuts off the stolen ones at once. The instance obtains fresh credentials from the instance metadata service and carries on. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-easy-d5-1",
+    "categoryKey": "networking",
+    "conceptId": "nat-and-vpc-endpoints",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "Instances in a private subnet must download operating system updates from the internet over IPv4. Nothing on the internet may open a connection to them.\n\nWhich TWO steps meet these requirements? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a NAT gateway in a public subnet of the VPC"
+      },
+      {
+        "key": "B",
+        "text": "Create an egress-only internet gateway and attach it to the VPC",
+        "explanation": "An egress-only internet gateway carries outbound IPv6 traffic; it does nothing for IPv4."
+      },
+      {
+        "key": "C",
+        "text": "Add a 0.0.0.0/0 route that targets the NAT gateway to the private subnet's route table"
+      },
+      {
+        "key": "D",
+        "text": "Add a 0.0.0.0/0 route that targets the internet gateway to the private subnet's route table",
+        "explanation": "The instances have no public IPv4 addresses, so an internet gateway cannot carry their traffic, and the route would make the subnet public."
+      },
+      {
+        "key": "E",
+        "text": "Create a gateway VPC endpoint and add it to the private subnet's route table",
+        "explanation": "Gateway endpoints exist for Amazon S3 and DynamoDB; they do not reach the internet."
+      }
+    ],
+    "explanation": "A NAT gateway in a public subnet sends traffic from private instances to the internet under its own Elastic IP address and lets the replies back in, while connections started from the internet are not accepted. The private subnet's route table needs a default route to the NAT gateway for the instances to use it. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKeys": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "id": "aws-soa-hard-d5-2",
+    "categoryKey": "networking",
+    "conceptId": "nat-and-vpc-endpoints",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Instances in private subnets read several terabytes a day from Amazon S3 buckets in the same Region. The traffic goes through a NAT gateway, and NAT data processing charges make up most of the network bill.\n\nWhich change removes these charges at the LOWEST cost?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an S3 interface endpoint in each of the private subnets",
+        "explanation": "An interface endpoint keeps the traffic off the NAT gateway but has an hourly charge and a charge per gigabyte of its own."
+      },
+      {
+        "key": "B",
+        "text": "Create an S3 gateway endpoint and associate it with the private subnets' route tables"
+      },
+      {
+        "key": "C",
+        "text": "Replace the NAT gateway with a NAT instance on a burstable instance type",
+        "explanation": "A NAT instance has no per-gigabyte charge, but it has to be paid for, patched and kept available, and it limits throughput."
+      },
+      {
+        "key": "D",
+        "text": "Enable S3 Transfer Acceleration on the buckets and use the accelerate endpoint",
+        "explanation": "Transfer Acceleration adds a per-gigabyte charge and is meant for long-distance transfers over the internet."
+      }
+    ],
+    "explanation": "A gateway endpoint for S3 adds a route for the S3 prefix list to the associated route tables, so traffic to S3 in the Region goes straight to the service instead of through the NAT gateway. Gateway endpoints carry no hourly or data processing charge. An interface endpoint also bypasses the NAT gateway, at a price. Read more: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-easy-d5-3",
+    "categoryKey": "networking",
+    "conceptId": "route53-resolver",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A security team wants to stop workloads in a VPC from resolving domain names that are on a list of known malicious domains. The workloads use the DNS resolver that the VPC provides.\n\nWhich solution meets this requirement?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An AWS WAF web ACL with a managed rule group for known bad inputs",
+        "explanation": "AWS WAF inspects HTTP requests to resources such as load balancers and CloudFront distributions, not DNS queries leaving a VPC."
+      },
+      {
+        "key": "B",
+        "text": "A network ACL with deny rules for the malicious domains",
+        "explanation": "Network ACL rules match IP address ranges, protocols and ports; they cannot name domains."
+      },
+      {
+        "key": "C",
+        "text": "AWS Shield Advanced on the VPC's Elastic IP addresses",
+        "explanation": "Shield Advanced protects resources against DDoS attacks."
+      },
+      {
+        "key": "D",
+        "text": "A Route 53 Resolver DNS Firewall rule group associated with the VPC"
+      }
+    ],
+    "explanation": "Route 53 Resolver DNS Firewall filters the DNS queries that go from a VPC through the Route 53 Resolver. A rule group associated with the VPC can block queries for the domains on a list, either a list the team maintains or one that AWS manages. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-easy-d5-4",
+    "categoryKey": "networking",
+    "conceptId": "route53-routing-and-failover",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team is releasing a new version of an API behind a second Application Load Balancer. It wants about 10% of users to reach the new version at first, and to raise that share over a week.\n\nWhich Amazon Route 53 routing policy should the team use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Latency routing",
+        "explanation": "Latency routing answers with the Region that gives the user the lowest latency, not a chosen share."
+      },
+      {
+        "key": "B",
+        "text": "Weighted routing"
+      },
+      {
+        "key": "C",
+        "text": "Failover routing",
+        "explanation": "Failover routing sends all traffic to the primary record while it is healthy."
+      },
+      {
+        "key": "D",
+        "text": "Multivalue answer routing",
+        "explanation": "Multivalue answer routing returns several healthy records at random, without a set proportion."
+      }
+    ],
+    "explanation": "Weighted records for the same name are returned in proportion to their weights. Weights of 90 and 10 send about a tenth of DNS answers to the new load balancer, and the weights can be changed step by step until the new version takes all of it. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-hard-d5-5",
+    "categoryKey": "networking",
+    "conceptId": "route53-resolver",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A company connects its data centre to a VPC over AWS Direct Connect. Servers in the data centre must resolve names in a Route 53 private hosted zone that is associated with the VPC.\n\nWhich solution meets this requirement?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a Resolver outbound endpoint and a forwarding rule for the data centre's domain",
+        "explanation": "An outbound endpoint forwards queries from the VPC to DNS servers in the data centre, the opposite direction."
+      },
+      {
+        "key": "B",
+        "text": "Associate the private hosted zone with the CIDR range of the data centre's network",
+        "explanation": "A private hosted zone is associated with VPCs; it cannot be associated with an on-premises network."
+      },
+      {
+        "key": "C",
+        "text": "Create a Resolver inbound endpoint and forward the zone's queries to it from the data centre's DNS servers"
+      },
+      {
+        "key": "D",
+        "text": "Copy the zone's records into a public hosted zone that has the same name",
+        "explanation": "This publishes the internal names and private addresses to the internet."
+      }
+    ],
+    "explanation": "A Route 53 Resolver inbound endpoint places IP addresses in the VPC that DNS servers outside it can send queries to. The data centre's DNS servers forward queries for the zone's domain to those addresses over Direct Connect, and the Resolver answers from the private hosted zone. Outbound endpoints serve the other direction. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-soa-hard-d5-6",
+    "categoryKey": "networking",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A multiplayer game uses UDP. Its servers run behind Network Load Balancers in two Regions. Players' firewalls must be able to allow-list two fixed IP addresses, each player should reach the nearest healthy Region, and failover must not wait for DNS caches to expire.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS Global Accelerator with the two Network Load Balancers as endpoints"
+      },
+      {
+        "key": "B",
+        "text": "Amazon CloudFront with the two Network Load Balancers in an origin group",
+        "explanation": "CloudFront delivers HTTP and HTTPS content; it does not carry a game's UDP traffic or offer two fixed addresses."
+      },
+      {
+        "key": "C",
+        "text": "Route 53 latency records with health checks on the two Network Load Balancers",
+        "explanation": "Failover through DNS depends on resolvers and clients dropping their cached answers, and each Region keeps its own addresses."
+      },
+      {
+        "key": "D",
+        "text": "An Elastic IP address on each Network Load Balancer with cross-zone load balancing",
+        "explanation": "This gives fixed addresses in each Region, but nothing routes a player to the nearest Region or away from a failed one."
+      }
+    ],
+    "explanation": "Global Accelerator provides two static anycast IP addresses that front endpoints in several Regions, for TCP and UDP. Traffic enters the AWS network at the nearest edge location and goes to the closest healthy endpoint; when a Region fails, traffic moves without any DNS change because the addresses stay the same. Read more: https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-soa-easy-d5-7",
+    "categoryKey": "networking",
+    "conceptId": "security-groups-nacls-and-flow-logs",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application on Amazon EC2 cannot connect to a database in another subnet of the same VPC. An engineer wants to see whether the connection attempts arrive at the database's network interface and whether they are accepted or rejected.\n\nWhat should the engineer look at?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS CloudTrail event history",
+        "explanation": "CloudTrail records API calls to AWS services, not packets between two instances."
+      },
+      {
+        "key": "B",
+        "text": "VPC flow logs for the database's network interface"
+      },
+      {
+        "key": "C",
+        "text": "Route 53 Resolver query logs for the VPC",
+        "explanation": "Resolver query logs record DNS queries, not the connections that follow them."
+      },
+      {
+        "key": "D",
+        "text": "Elastic Load Balancing access logs",
+        "explanation": "Access logs record requests that pass through a load balancer."
+      }
+    ],
+    "explanation": "A VPC flow log records the IP traffic to and from a network interface: source and destination addresses and ports, protocol, and whether security groups and network ACLs accepted or rejected it. A REJECT record for the application's address and the database port shows that a rule is blocking the attempt; no record at all shows it never arrived. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-soa-veryhard-d5-8",
+    "categoryKey": "networking",
+    "conceptId": "security-groups-nacls-and-flow-logs",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A web server in a public subnet does not answer HTTPS requests from the internet. Its security group allows inbound TCP 443 from 0.0.0.0/0 and all outbound traffic. The subnet's custom network ACL allows inbound TCP 443 from 0.0.0.0/0, and its only outbound allow rule is TCP 443 to 0.0.0.0/0. Flow logs for the server's network interface show ACCEPT for packets arriving on port 443 and REJECT for the packets the server sends back.\n\nWhat should an engineer change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add an inbound rule to the network ACL that allows TCP ports 1024-65535 from 0.0.0.0/0",
+        "explanation": "Inbound ephemeral ports are for replies to connections the server starts; here the server's own replies are blocked on the way out."
+      },
+      {
+        "key": "B",
+        "text": "Add an outbound rule to the security group that allows TCP ports 1024-65535 to 0.0.0.0/0",
+        "explanation": "The security group already allows all outbound traffic, and being stateful it allows replies whatever its outbound rules say."
+      },
+      {
+        "key": "C",
+        "text": "Add a 0.0.0.0/0 route that targets the internet gateway to the subnet's route table",
+        "explanation": "Requests from the internet already reach the server, and a missing route does not produce REJECT records."
+      },
+      {
+        "key": "D",
+        "text": "Add an outbound rule to the network ACL that allows TCP ports 1024-65535 to 0.0.0.0/0"
+      }
+    ],
+    "explanation": "Network ACLs are stateless: a reply is checked against the outbound rules like any other packet. The server answers from port 443 to the client's ephemeral port, and the only outbound rule allows destination port 443, so the replies are rejected. An outbound rule for the ephemeral port range lets them through. Security groups are stateful and need no such rule. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-soa-veryhard-d5-9",
+    "categoryKey": "networking",
+    "conceptId": "cloudfront-caching",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An Amazon CloudFront distribution serves product images from an Amazon S3 origin. Its cache hit ratio is 15%. Every viewer URL carries a query string parameter, sid, that holds a unique session ID, and the origin returns the same image whatever its value. The distribution's cache policy includes all query strings in the cache key.\n\nWhich change raises the cache hit ratio the MOST?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Use a cache policy that leaves query strings out of the cache key"
+      },
+      {
+        "key": "B",
+        "text": "Raise the maximum TTL in the cache policy to one year",
+        "explanation": "Each unique URL is still a separate cache entry, so a longer TTL keeps objects that are never requested again."
+      },
+      {
+        "key": "C",
+        "text": "Enable Origin Shield in the Region closest to the bucket",
+        "explanation": "Origin Shield adds another cache layer that uses the same cache key, so unique URLs miss there as well."
+      },
+      {
+        "key": "D",
+        "text": "Forward the sid parameter to the origin with an origin request policy",
+        "explanation": "An origin request policy decides what is sent to the origin; the cache key still contains every query string."
+      }
+    ],
+    "explanation": "CloudFront stores a separate object for every distinct cache key. With all query strings in the key and a unique sid on every URL, almost every request is a miss. A cache policy that excludes query strings, or includes only those that change the response, lets all viewers share one cached copy of each image. Read more: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "soa-c03",
+      "domain-5",
+      "task-5.3"
+    ],
+    "correctKey": "A"
+  }
+]
