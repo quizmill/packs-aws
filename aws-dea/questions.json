@@ -5,12 +5,12 @@
     "conceptId": "streaming-ingestion",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A retail site emits clickstream events from thousands of browsers. The data team wants the events delivered to Amazon S3 within a few minutes, batched into larger objects and converted to Apache Parquet, without writing or running a consumer application.\n\nWhich service fits this best?",
+    "prompt": "A retail site emits clickstream events from thousands of browsers. The data team wants the events delivered to Amazon S3 within a few minutes, batched into larger objects and converted to Apache Parquet, with the least operational overhead.\n\nWhich service fits this best?",
     "options": [
       {
         "key": "A",
-        "text": "Amazon Kinesis Data Streams with a KCL consumer application",
-        "explanation": "Kinesis Data Streams stores the events, but the team would have to write and run the consumer that batches them and writes to S3."
+        "text": "Amazon Kinesis Data Streams in on-demand capacity mode",
+        "explanation": "Kinesis Data Streams stores the events, but something still has to read the stream, batch the records and write them to S3: a consumer the team writes and runs."
       },
       {
         "key": "B",
@@ -23,8 +23,8 @@
       },
       {
         "key": "D",
-        "text": "AWS DMS with an Amazon S3 target endpoint",
-        "explanation": "AWS DMS replicates data out of databases; it is not an ingestion endpoint for browser events."
+        "text": "An Amazon SQS queue with a Lambda function that writes each batch to S3",
+        "explanation": "The batching into larger objects and the conversion to Parquet would be code in the function that the team writes and maintains."
       }
     ],
     "explanation": "Amazon Data Firehose is a fully managed delivery service: producers send records, and Firehose buffers them, can convert the record format to Parquet, and writes batched objects to S3 with no consumer code. Kinesis Data Streams and Amazon MSK are the choice when custom consumers or replay are needed, at the price of running those consumers. Read more: https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html",
@@ -53,13 +53,13 @@
       },
       {
         "key": "B",
-        "text": "An AWS Glue crawler that runs over the bucket on a schedule",
-        "explanation": "A crawler updates table definitions in the Data Catalog; it does not start the processing function."
+        "text": "An S3 Batch Operations job that invokes the function for the objects in the bucket",
+        "explanation": "A Batch Operations job runs once over a list of objects that already exist; it does not react to new arrivals."
       },
       {
         "key": "C",
-        "text": "An S3 Inventory report delivered to the function once a day",
-        "explanation": "S3 Inventory is a daily or weekly listing of objects, far too slow for a start within seconds."
+        "text": "An EventBridge rule that matches PutObject calls recorded by a CloudTrail management-events trail",
+        "explanation": "Object-level calls such as PutObject are data events, which a management-events trail does not record, so the rule would not match."
       },
       {
         "key": "D",
@@ -101,8 +101,8 @@
       },
       {
         "key": "D",
-        "text": "Increase the retention period of the stream from 24 hours to 7 days",
-        "explanation": "Retention controls how long records stay readable and has no effect on the per-shard write limit."
+        "text": "Switch the stream to on-demand capacity mode and keep the country code as the partition key",
+        "explanation": "On-demand mode adds shards as traffic grows, but one partition key still maps to one shard and its per-shard write limit."
       }
     ],
     "explanation": "The partition key decides which shard a record goes to, and each shard accepts up to 1 MB or 1,000 records per second. A key with few distinct values and a skewed distribution sends most records to one shard, which throttles while the others sit idle. A key with many distinct values spreads the writes across the shards. Read more: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
@@ -293,8 +293,8 @@
       },
       {
         "key": "B",
-        "text": "Move the objects to S3 Standard-IA",
-        "explanation": "The storage class changes what storage and retrieval cost, not how many bytes a query has to read."
+        "text": "Set a per-query data usage limit on the Athena workgroup",
+        "explanation": "The limit cancels a query that scans more than the threshold; it does not make a query read less."
       },
       {
         "key": "C",
@@ -344,8 +344,8 @@
       },
       {
         "key": "C",
-        "text": "Convert the jobs to AWS Glue streaming ETL jobs",
-        "explanation": "A streaming job runs continuously and is billed for all of that time, which costs more than a nightly batch."
+        "text": "Convert the jobs to AWS Glue Python shell jobs",
+        "explanation": "A Python shell job is cheaper per hour but does not run Spark, so the Spark scripts would have to be rewritten."
       },
       {
         "key": "D",
@@ -491,13 +491,13 @@
     "options": [
       {
         "key": "A",
-        "text": "AWS Step Functions",
-        "explanation": "Every DAG would have to be rewritten as a state machine in Amazon States Language."
+        "text": "Apache Airflow on Amazon EKS, installed from the community Helm chart",
+        "explanation": "Amazon EKS manages the Kubernetes control plane, but the company would still deploy, upgrade and scale the Airflow scheduler, workers and web server."
       },
       {
         "key": "B",
-        "text": "AWS Glue workflows",
-        "explanation": "Glue workflows orchestrate Glue jobs and crawlers only, so the DAGs and their providers would have to be rebuilt."
+        "text": "Apache Airflow containers on Amazon ECS with AWS Fargate",
+        "explanation": "Fargate removes the hosts, but the Airflow components are still the company's to deploy, upgrade and scale."
       },
       {
         "key": "C",
@@ -505,11 +505,11 @@
       },
       {
         "key": "D",
-        "text": "AWS Batch",
-        "explanation": "AWS Batch queues and runs container jobs; the company would still have to host and operate Airflow itself."
+        "text": "AWS Step Functions",
+        "explanation": "AWS operates Step Functions, but every DAG would have to be rewritten as a state machine in Amazon States Language."
       }
     ],
-    "explanation": "Amazon Managed Workflows for Apache Airflow (Amazon MWAA) is managed Apache Airflow: AWS runs the scheduler, workers and web server, and the DAGs, plugins and Python requirements are loaded from an S3 bucket, so existing DAGs carry over. Step Functions is a good orchestrator for new serverless workflows, but it means a rewrite here. Read more: https://docs.aws.amazon.com/mwaa/latest/userguide/what-is-mwaa.html",
+    "explanation": "Amazon Managed Workflows for Apache Airflow (Amazon MWAA) is managed Apache Airflow: AWS runs the scheduler, workers and web server, and the DAGs, plugins and Python requirements are loaded from an S3 bucket, so existing DAGs carry over. Running Airflow on Amazon EKS or Amazon ECS keeps the DAGs but leaves the Airflow components to the company, and Step Functions is fully managed but means a rewrite. Read more: https://docs.aws.amazon.com/mwaa/latest/userguide/what-is-mwaa.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/mwaa/latest/userguide/what-is-mwaa.html",
     "reviewStatus": "draft",
@@ -622,8 +622,8 @@
       },
       {
         "key": "D",
-        "text": "Attach an Amazon EBS volume to the function's network interface",
-        "explanation": "Lambda cannot attach EBS volumes; they attach to EC2 instances."
+        "text": "Bundle the reference dataset into a container image for the function",
+        "explanation": "A container image for Lambda can be at most 10 GB, and each nightly refresh would mean building and deploying a new image."
       }
     ],
     "explanation": "A Lambda function connected to a VPC can mount an Amazon EFS file system through an access point at a local path. The file system is shared by all execution environments, is not bound by the /tmp or deployment package limits, and can be refreshed by another job while functions read it. Read more: https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html",
@@ -696,8 +696,8 @@
       },
       {
         "key": "C",
-        "text": "Amazon S3 objects queried with Amazon Athena",
-        "explanation": "Athena answers in seconds and bills by data scanned, which does not suit a lookup on every request."
+        "text": "An Amazon DocumentDB cluster with three instances",
+        "explanation": "DocumentDB can store a profile as a document, but its instances are sized by the team and do not absorb swings of this size on their own."
       },
       {
         "key": "D",
@@ -764,12 +764,12 @@
     "options": [
       {
         "key": "A",
-        "text": "Keep the FLAT index and switch the distance metric to Euclidean",
-        "explanation": "The metric changes how distance is computed, but a FLAT index still scans every vector."
+        "text": "Split the vectors across several FLAT indexes and query all of them",
+        "explanation": "Every one of the indexes is still scanned in full, so the work per query is the same."
       },
       {
         "key": "B",
-        "text": "Keep the FLAT index and raise EF_RUNTIME on each query",
+        "text": "Raise EF_RUNTIME on each query against the current index",
         "explanation": "EF_RUNTIME tunes an HNSW search; a FLAT index compares the query with every vector whatever the setting."
       },
       {
@@ -778,8 +778,8 @@
       },
       {
         "key": "D",
-        "text": "Move the vectors to a DynamoDB table with a global secondary index",
-        "explanation": "A secondary index looks items up by key values; it cannot rank items by vector similarity."
+        "text": "Scale the cluster up to a larger node type",
+        "explanation": "More capacity does not change the algorithm: the index still compares the query with every vector, so query time keeps growing with the index."
       }
     ],
     "explanation": "A FLAT index is a brute-force scan: exact, with a run time that grows linearly with the index. HNSW (Hierarchical Navigable Small Worlds) builds a layered graph and returns approximate nearest neighbours in far less time, trading some recall and extra memory for speed. Its parameters (M, EF_CONSTRUCTION, EF_RUNTIME) tune that trade. Read more: https://docs.aws.amazon.com/memorydb/latest/devguide/vector-search-overview.html",
@@ -846,8 +846,8 @@
       },
       {
         "key": "B",
-        "text": "An Amazon Macie discovery job",
-        "explanation": "Macie looks for sensitive data in S3 objects; it does not create table definitions."
+        "text": "An AWS Lake Formation data filter",
+        "explanation": "A data filter restricts which rows and columns of an existing table a principal can read; it does not create the table."
       },
       {
         "key": "C",
@@ -856,8 +856,8 @@
       },
       {
         "key": "D",
-        "text": "An Amazon S3 Inventory report",
-        "explanation": "S3 Inventory lists objects and their metadata, not the columns inside the files."
+        "text": "A CREATE EXTERNAL TABLE statement run in Athena",
+        "explanation": "The statement creates a table, but someone has to write out every column name and type; nothing is inferred."
       }
     ],
     "explanation": "A crawler connects to a data store, uses classifiers to infer the format and schema, and creates or updates tables and partitions in the Glue Data Catalog. Athena, Redshift Spectrum, Amazon EMR and Glue jobs then read those definitions. Read more: https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html",
@@ -1033,11 +1033,11 @@
     "conceptId": "redshift-data-in-out",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "An Amazon Redshift table holds six years of orders, and only the last 12 months are queried daily. The team wants to move the older rows to S3 in a columnar format, organised by year, so that they stay queryable through Redshift Spectrum, and then delete them from the cluster.\n\nWhich command moves the rows to S3?",
+    "prompt": "An Amazon Redshift table holds six years of orders, and only the last 12 months are queried daily. The team wants to move the older rows to S3 in a columnar format, organised by year, so that they stay queryable through Redshift Spectrum, and then delete them from the cluster.\n\nWhich command writes the older rows to S3 as required?",
     "options": [
       {
         "key": "A",
-        "text": "UNLOAD with FORMAT PARQUET and PARTITION BY"
+        "text": "UNLOAD with FORMAT PARQUET and PARTITION BY on the year column"
       },
       {
         "key": "B",
@@ -1046,16 +1046,16 @@
       },
       {
         "key": "C",
-        "text": "CREATE MATERIALIZED VIEW with AUTO REFRESH",
-        "explanation": "A materialized view stores its result inside Redshift, so the old rows would still take cluster storage."
+        "text": "UNLOAD with FORMAT CSV, GZIP and PARTITION BY on the year column",
+        "explanation": "The files would be organised by year, but gzip-compressed CSV is row-based text, not a columnar format."
       },
       {
         "key": "D",
-        "text": "A manual snapshot of the provisioned cluster",
-        "explanation": "A snapshot backs up the whole cluster; it does not produce files that Spectrum can query."
+        "text": "UNLOAD with FORMAT PARQUET and PARALLEL OFF",
+        "explanation": "The files would be columnar, but without PARTITION BY they are not written under a prefix per year."
       }
     ],
-    "explanation": "UNLOAD writes the result of a query to S3. With FORMAT PARQUET the files are columnar and compressed, and PARTITION BY writes them under Hive-style prefixes such as year=2021/. An external table over that location makes the archive queryable with Spectrum, and COPY brings data back when needed. Read more: https://docs.aws.amazon.com/redshift/latest/dg/r_UNLOAD.html",
+    "explanation": "UNLOAD writes the result of a query to S3. With FORMAT PARQUET the files are columnar and compressed, and PARTITION BY writes them under Hive-style prefixes such as year=2021/. PARALLEL OFF only writes the output serially, and CSV is not columnar. An external table over that location makes the archive queryable with Spectrum, and COPY brings data back when needed. Read more: https://docs.aws.amazon.com/redshift/latest/dg/r_UNLOAD.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/r_UNLOAD.html",
     "reviewStatus": "draft",
@@ -1081,8 +1081,8 @@
       },
       {
         "key": "B",
-        "text": "AWS DataSync",
-        "explanation": "DataSync transfers files and objects between storage systems; it does not translate database code."
+        "text": "An AWS DMS full-load task",
+        "explanation": "A full-load task copies the rows and creates only basic target tables; it does not translate views or stored procedures."
       },
       {
         "key": "C",
@@ -1090,11 +1090,11 @@
       },
       {
         "key": "D",
-        "text": "AWS Transfer Family",
-        "explanation": "Transfer Family provides managed SFTP, FTPS and FTP endpoints for file exchange."
+        "text": "An Amazon Redshift federated query",
+        "explanation": "A federated query reads live data in a remote PostgreSQL or MySQL database from Redshift; it does not convert Oracle code objects."
       }
     ],
-    "explanation": "The AWS Schema Conversion Tool (AWS SCT) converts a source database schema and most of its code objects (views, stored procedures, functions) to a format compatible with the target engine, and produces an assessment report that lists what needs manual work. AWS DMS then moves the data. Read more: https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
+    "explanation": "The AWS Schema Conversion Tool (AWS SCT) converts a source database schema and most of its code objects (views, stored procedures, functions) to a format compatible with the target engine, and produces an assessment report that lists what needs manual work. A Glue crawler only records table schemas in the Data Catalog; it does not rewrite views or procedures in another dialect. AWS DMS then moves the data, which is a separate step from converting the code. Read more: https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
     "reviewStatus": "draft",
@@ -1111,7 +1111,7 @@
     "conceptId": "redshift-table-design",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "In Amazon Redshift, a 4-billion-row sales table is joined to a 300-million-row customers table on customer_id in most queries, and to three dimension tables of a few thousand rows each. All tables use EVEN distribution, and the query plans show large redistribution steps.\n\nWhich TWO changes reduce the data moved between nodes during these joins? (Select TWO.)",
+    "prompt": "In Amazon Redshift, a 4-billion-row sales table is joined to a 300-million-row customers table on customer_id in most queries, and to three dimension tables of a few thousand rows each. All tables use EVEN distribution, and the query plans show large redistribution steps.\n\nWhich TWO changes reduce the data moved between nodes during these joins without a large increase in storage or load time? (Select TWO.)",
     "options": [
       {
         "key": "A",
@@ -1200,8 +1200,8 @@
     "options": [
       {
         "key": "A",
-        "text": "An SQS delay queue with the maximum delay setting",
-        "explanation": "A delay queue postpones a message by at most 15 minutes, and nothing would turn that message into a job run."
+        "text": "An EventBridge Scheduler schedule that invokes a Lambda function, which starts the job",
+        "explanation": "It works, but it adds a function to write and maintain for something a Glue trigger does by itself."
       },
       {
         "key": "B",
@@ -1210,15 +1210,15 @@
       },
       {
         "key": "C",
-        "text": "A CloudWatch alarm on the job's run-time metric",
-        "explanation": "An alarm reacts to a metric crossing a threshold; it is not a clock."
+        "text": "A conditional AWS Glue trigger that fires when a crawler run succeeds",
+        "explanation": "A conditional trigger starts the job when another job or crawler finishes, so the start time would follow that run instead of the clock."
       },
       {
         "key": "D",
         "text": "A scheduled AWS Glue trigger with a cron expression"
       }
     ],
-    "explanation": "A Glue trigger can be scheduled (a cron expression), conditional (on the state of other jobs or crawlers) or on-demand. A scheduled trigger is the direct way to start a job at a fixed time; EventBridge Scheduler offers the same for targets across services. Read more: https://docs.aws.amazon.com/glue/latest/dg/about-triggers.html",
+    "explanation": "A Glue trigger can be scheduled (a cron expression), conditional (on the state of other jobs or crawlers) or on-demand. A scheduled trigger is the direct way to start a job at a fixed time; EventBridge Scheduler offers the same for targets across services, but a Lambda function in between is one more part to maintain. Read more: https://docs.aws.amazon.com/glue/latest/dg/about-triggers.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/glue/latest/dg/about-triggers.html",
     "reviewStatus": "draft",
@@ -1274,7 +1274,7 @@
     "conceptId": "redshift-data-in-out",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A Lambda function must run a SQL statement on Amazon Redshift after each file load. The statement takes several minutes. The team does not want to package a database driver, manage connections or keep the function running while it waits.\n\nWhat should the function do?",
+    "prompt": "A Lambda function must call a stored procedure on Amazon Redshift after each file load. The procedure takes several minutes. The team does not want to package a database driver, manage connections or keep the function running while it waits.\n\nWhat should the function do?",
     "options": [
       {
         "key": "A",
@@ -1292,8 +1292,8 @@
       },
       {
         "key": "D",
-        "text": "Submit the statement as a Redshift Spectrum query on an external table",
-        "explanation": "Spectrum is a way to query S3 data from Redshift; a client connection is still needed to submit SQL."
+        "text": "Start an Amazon Athena federated query that reaches the cluster through a connector",
+        "explanation": "A federated query lets Athena read Redshift tables with SELECT; it does not call a stored procedure on the cluster, and the connector is one more component to deploy."
       }
     ],
     "explanation": "The Redshift Data API runs SQL through an AWS SDK call over HTTPS, with no drivers and no persistent connections. Calls are asynchronous: ExecuteStatement returns a statement ID at once, and the caller polls DescribeStatement or reacts to an EventBridge event when it finishes. Authentication uses Secrets Manager or temporary credentials. Read more: https://docs.aws.amazon.com/redshift/latest/mgmt/data-api.html",
@@ -1365,16 +1365,16 @@
       },
       {
         "key": "C",
-        "text": "AVG(revenue) OVER (PARTITION BY sale_date)",
-        "explanation": "Each day is its own partition, so the average is that day's revenue alone."
+        "text": "AVG(revenue) OVER (ORDER BY sale_date ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING)",
+        "explanation": "The frame has seven rows, but they are the seven days before the current one; the day itself is left out."
       },
       {
         "key": "D",
-        "text": "AVG(revenue) in a query with GROUP BY DATE_TRUNC('week', sale_date)",
-        "explanation": "Grouping gives one average per calendar week, not a moving value for every day."
+        "text": "AVG(revenue) OVER (ORDER BY sale_date ROWS BETWEEN 7 PRECEDING AND CURRENT ROW)",
+        "explanation": "The frame has eight rows: the current day and the seven days before it."
       }
     ],
-    "explanation": "A rolling average is a window function with a frame that moves with the current row: ordered by date, covering the six preceding rows and the current one. PARTITION BY restarts the calculation per group, and GROUP BY collapses rows into one per group, so neither produces a moving value per day. Read more: https://docs.aws.amazon.com/redshift/latest/dg/c_Window_functions.html",
+    "explanation": "A rolling average is a window function with a frame that moves with the current row: ordered by date, covering the six preceding rows and the current one. That is seven rows in all. A frame of 7 PRECEDING AND CURRENT ROW holds eight rows, 7 PRECEDING AND 1 PRECEDING leaves out the current day, and UNBOUNDED PRECEDING is a running total since the first row. Read more: https://docs.aws.amazon.com/redshift/latest/dg/c_Window_functions.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/redshift/latest/dg/c_Window_functions.html",
     "reviewStatus": "draft",
@@ -1477,8 +1477,8 @@
       },
       {
         "key": "B",
-        "text": "A CloudTrail trail delivered to S3 and queried once a day with Athena",
-        "explanation": "A daily query finds failures hours late, and it records API calls, not the outcome of a run."
+        "text": "A CloudWatch alarm on the glue.driver.aggregate.numFailedTasks metric with an SNS action",
+        "explanation": "The metric counts failed Spark tasks inside a run, which Spark often retries with success; it is not the final state of a run and does not show a TIMEOUT."
       },
       {
         "key": "C",
@@ -1948,8 +1948,8 @@
     "options": [
       {
         "key": "A",
-        "text": "S3 Block Public Access turned on for the whole organization",
-        "explanation": "Block Public Access stops public exposure of buckets; it has no say over which Region is used."
+        "text": "An identity-based policy with a Deny on aws:RequestedRegion, attached to every user and role",
+        "explanation": "The policy lives in the accounts whose administrators have broad IAM permissions, so they can detach or edit it."
       },
       {
         "key": "B",
