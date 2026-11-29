@@ -46,7 +46,7 @@
     "conceptId": "organizations-scps",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A company runs 30 AWS accounts in AWS Organizations. The security team must make sure that nobody in any member account, including users with the AdministratorAccess policy, can stop or delete the organization's AWS CloudTrail trails.\n\nWhich solution meets this requirement?",
+    "prompt": "A company runs 30 AWS accounts in AWS Organizations. The security team must make sure that nobody in any member account, including users with the AdministratorAccess policy, can stop or delete the AWS CloudTrail trails in each member account.\n\nWhich solution meets this requirement?",
     "options": [
       {
         "key": "A",
@@ -269,11 +269,11 @@
       },
       {
         "key": "D",
-        "text": "Enable automatic rotation on the KMS key that encrypts the RDS storage and set the rotation period to 30 days",
-        "explanation": "Storage key rotation changes the encryption key for data at rest; the database user's password stays the same."
+        "text": "Store the credentials in Parameter Store and schedule a Lambda function to write a new password to the parameter every 30 days",
+        "explanation": "Writing a new value to the parameter does not change the password in the database, so the stored credentials would simply stop working."
       }
     ],
-    "explanation": "Secrets Manager can rotate an RDS secret on a schedule, updating the database password and the secret together, and the application keeps passing a plain user name and password that it fetches from the secret. KMS key rotation changes encryption keys, not database passwords, and IAM database authentication needs code that generates a token for every connection. Read more: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+    "explanation": "Secrets Manager can rotate an RDS secret on a schedule, updating the database password and the secret together, and the application keeps passing a plain user name and password that it fetches from the secret. KMS key rotation changes encryption keys, not database passwords; a new value written only to a parameter leaves the database password as it was; and IAM database authentication needs code that generates a token for every connection. Read more: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
     "reviewStatus": "draft",
@@ -423,8 +423,8 @@
       },
       {
         "key": "B",
-        "text": "In the application servers' security group, add a deny rule for 0.0.0.0/0 above the rule that allows the application port",
-        "explanation": "Security groups support allow rules only; there is no deny rule to add, and their rules are not ordered."
+        "text": "In the application servers' security group, allow the application port with the VPC CIDR block as the source",
+        "explanation": "A VPC-wide source admits every resource in the VPC, not only the load balancer."
       },
       {
         "key": "C",
@@ -437,11 +437,11 @@
       },
       {
         "key": "E",
-        "text": "Add network ACL rules on the application subnets that allow the application port from the load balancer's DNS name",
-        "explanation": "Network ACL rules accept CIDR blocks only, not DNS names, and an ALB's addresses change over time."
+        "text": "Launch the application servers in private subnets whose route table sends 0.0.0.0/0 to a NAT gateway",
+        "explanation": "A NAT gateway route gives the servers their own outbound path to the internet, which the requirement rules out."
       }
     ],
-    "explanation": "Private subnets with no internet gateway route give the instances no inbound path from the internet, and a security group rule that references the ALB's security group admits traffic only from the load balancer's nodes, whatever their changing IPs. Security groups have no deny rules, ALBs have no Elastic IPs, and network ACLs cannot use DNS names. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+    "explanation": "Private subnets with no internet gateway route give the instances no path to or from the internet, and a security group rule that references the ALB's security group admits traffic only from the load balancer's nodes, whatever their changing IPs. A NAT gateway route would add an outbound internet path, the VPC CIDR block as a source admits everything in the VPC, and an ALB has no Elastic IPs. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
     "reviewStatus": "draft",
@@ -472,8 +472,8 @@
       },
       {
         "key": "B",
-        "text": "Grant the developers the AWS managed PowerUserAccess policy, which allows all services except IAM user and group management",
-        "explanation": "PowerUserAccess does not let developers create roles, so they could not deploy their functions' roles themselves."
+        "text": "Grant the developers the AWS managed PowerUserAccess policy, which allows all services but almost no IAM actions",
+        "explanation": "PowerUserAccess excludes nearly all IAM actions, including iam:CreateRole, so developers could not create their functions' roles themselves."
       },
       {
         "key": "C",
@@ -485,7 +485,7 @@
         "explanation": "Policy validation reports problems after the role exists; it does not stop an over-privileged role from being created and used."
       }
     ],
-    "explanation": "A permissions boundary caps the effective permissions of any role it is attached to. Requiring a specific boundary on iam:CreateRole, and denying edits to or removal of that boundary, lets developers create roles freely while no role can exceed the boundary. An SCP deny or PowerUserAccess takes the ability away entirely, and Access Analyzer validation only reports. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+    "explanation": "A permissions boundary caps the effective permissions of any role it is attached to. Requiring a specific boundary on iam:CreateRole, and denying edits to or removal of that boundary, lets developers create roles freely while no role can exceed the boundary. The same condition goes on iam:AttachRolePolicy and iam:PutRolePolicy, and iam:DeleteRolePermissionsBoundary is denied, so the boundary cannot be stripped from a role afterwards. An SCP deny or PowerUserAccess takes the ability away entirely, and Access Analyzer validation only reports. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
     "reviewStatus": "draft",
@@ -607,15 +607,15 @@
       },
       {
         "key": "C",
-        "text": "Copy the snapshot into an unencrypted snapshot, share that copy with the partner, and have the partner copy it with its own key",
-        "explanation": "A copy of an encrypted snapshot cannot be decrypted into plaintext, and the requirements forbid unencrypted data anyway."
+        "text": "Copy the snapshot re-encrypted with a customer managed KMS key and share the copy; the partner then uses its own aws/ebs key",
+        "explanation": "Without permission to use the customer managed key that encrypts the copy, the partner cannot read the shared snapshot to copy it or create volumes."
       },
       {
         "key": "D",
         "text": "Copy the snapshot re-encrypted with a customer managed KMS key, allow the partner in that key's policy, and share the copy"
       }
     ],
-    "explanation": "Sharing an encrypted snapshot also requires sharing the KMS key that encrypts it. AWS managed keys cannot be shared, so the snapshot is copied and re-encrypted under a customer managed key, the key policy grants the partner account use of the key, and the copy's permissions add the partner, who can then copy it under its own key. An unencrypted copy is neither possible nor allowed. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html",
+    "explanation": "Sharing an encrypted snapshot also requires sharing the KMS key that encrypts it. AWS managed keys cannot be shared, so the snapshot is copied and re-encrypted under a customer managed key, the key policy grants the partner account use of the key, and the copy's permissions add the partner, who can then copy it under its own key. Sharing the copy without granting the partner use of its key leaves the partner unable to decrypt it. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html",
     "reviewStatus": "draft",
@@ -920,8 +920,8 @@
     "options": [
       {
         "key": "A",
-        "text": "Create a read-only IAM user in the production account for each Ops member and require MFA for console sign-in",
-        "explanation": "Separate IAM users with passwords in production are exactly what the company wants to avoid."
+        "text": "In the development account, create a role with the ReadOnlyAccess policy whose trust policy names the production account",
+        "explanation": "This is the wrong way round: a role in the development account gives access to development resources, not production ones."
       },
       {
         "key": "B",
@@ -942,7 +942,7 @@
         "text": "Give the Ops group in the development account a policy that allows sts:AssumeRole on that role, then use Switch Role"
       }
     ],
-    "explanation": "Cross-account console access is a role in the production account whose trust policy names the development account, plus a policy in the development account that allows sts:AssumeRole on that role. Granting sts:AssumeRole only to the Ops group keeps everyone else out, and Switch Role in the console gives temporary credentials with no production users or passwords. RAM shares specific resources, not console access, and IAM groups can't be named as principals. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html",
+    "explanation": "Cross-account console access is a role in the production account whose trust policy names the development account, plus a policy in the development account that allows sts:AssumeRole on that role. Granting sts:AssumeRole only to the Ops group keeps everyone else out, and Switch Role in the console gives temporary credentials with no production users or passwords. A role in the development account would expose development rather than production, RAM shares specific resources, not console access, and IAM groups can't be named as principals. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html",
     "reviewStatus": "draft",
@@ -1105,11 +1105,11 @@
       },
       {
         "key": "D",
-        "text": "Create one IAM user for the app, ship its keys in the app build, and limit each request to a prefix of ${aws:username}",
-        "explanation": "Every install shares long-term keys, and aws:username is that single IAM user's name, not the person using the app."
+        "text": "Use a Cognito identity pool whose authenticated role allows S3 access under the prefix ${aws:username}",
+        "explanation": "aws:username is set only for IAM users; the role sessions an identity pool issues have no such value, so the policy matches no prefix."
       }
     ],
-    "explanation": "A Cognito identity pool exchanges the user pool token for temporary AWS credentials of the authenticated role, so the app holds no stored credentials and talks to S3 directly. The policy variable ${cognito-identity.amazonaws.com:sub} resolves to each user's identity ID, so one role policy confines every user to their own prefix. S3 can't read user pool tokens itself, an API backend is ruled out, and shared IAM user keys are both stored and identical for every user. Read more: https://docs.aws.amazon.com/cognito/latest/developerguide/iam-roles.html",
+    "explanation": "A Cognito identity pool exchanges the user pool token for temporary AWS credentials of the authenticated role, so the app holds no stored credentials and talks to S3 directly. The policy variable ${cognito-identity.amazonaws.com:sub} resolves to each user's identity ID, so one role policy confines every user to their own prefix. S3 can't read user pool tokens itself, an API backend is ruled out, and ${aws:username} exists only for IAM users, not for the role sessions an identity pool issues. Read more: https://docs.aws.amazon.com/cognito/latest/developerguide/iam-roles.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/cognito/latest/developerguide/iam-roles.html",
     "reviewStatus": "draft",
@@ -1150,7 +1150,7 @@
         "explanation": "Bucket owners can turn the default bucket-level settings off, and CloudTrail records that change rather than preventing it."
       }
     ],
-    "explanation": "An Amazon S3 policy in AWS Organizations sets all four Block Public Access settings for every account it covers, overrides the account-level configuration, stops account administrators from changing it while it is attached, and is inherited by accounts that join later. Account-level settings pushed by StackSets can be changed by administrators, AWS Config only repairs after the fact, and default bucket settings can be switched off by bucket owners. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html",
+    "explanation": "AWS Organizations has a management policy type named Amazon S3 policies, a more recent addition alongside backup, tag and declarative policies, which gives S3 Block Public Access organization-level enforcement: one policy turns all four settings (BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets) on together for every account under the root, OU or account it is attached to. It overrides the account-level configuration, blocks account-level changes while it is attached, and is inherited automatically by accounts that join later, so it is set once at the root. Account-level settings pushed by StackSets can be changed by administrators, AWS Config only repairs after the fact, and default bucket settings can be switched off by bucket owners. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html",
     "reviewStatus": "draft",
@@ -1796,7 +1796,7 @@
     "conceptId": "secrets-management",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "Amazon ECS services and AWS Lambda functions share about 300 configuration values, such as endpoint URLs, feature settings and 20 internal service identifiers that must be encrypted with AWS KMS. Values are organized by environment and application, none need rotation, each is under 4 KB, and the company wants the lowest cost.\n\nWhich solution meets these requirements?",
+    "prompt": "Amazon ECS services and AWS Lambda functions share about 300 configuration values, such as endpoint URLs, feature settings and 20 internal service identifiers that must be encrypted with AWS KMS. Values are organized by environment and application, and each service's IAM policy must allow it to read only its own application's values. None need rotation, each is under 4 KB, and the company wants the lowest cost.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -1815,10 +1815,10 @@
       {
         "key": "D",
         "text": "Store the values in per-environment JSON objects in Amazon S3 encrypted with SSE-KMS and read them at startup",
-        "explanation": "SSE-KMS encrypts whole objects, so per-value access control and encryption only for the sensitive 20 values are lost."
+        "explanation": "A JSON object per environment is granted or denied as a whole, so a service cannot be limited to its own application's values."
       }
     ],
-    "explanation": "Parameter Store standard-tier parameters carry no additional charge, support hierarchies such as /prod/app/ for organization and IAM scoping, and SecureString encrypts the sensitive values with AWS KMS; ECS and Lambda can read them directly. Secrets Manager charges per secret for rotation features nobody needs, the advanced tier is billed, and S3 objects lose per-value control. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html",
+    "explanation": "Parameter Store standard-tier parameters carry no additional charge, support hierarchies such as /prod/app/ for organization and IAM scoping, and SecureString encrypts the sensitive values with AWS KMS; ECS and Lambda can read them directly. Secrets Manager charges per secret for rotation features nobody needs, the advanced tier is billed, and a JSON object per environment can only be granted as a whole, so a service could not be limited to its own application's values. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html",
     "reviewStatus": "draft",
@@ -1923,8 +1923,8 @@
     "options": [
       {
         "key": "A",
-        "text": "Associate an AWS WAF web ACL with the NAT gateway that allows requests whose Host header matches the partner domains",
-        "explanation": "AWS WAF protects resources such as load balancers and CloudFront; it cannot be associated with a NAT gateway."
+        "text": "Deploy AWS Network Firewall with a stateless rule group that allows TCP port 443 to the partner domains",
+        "explanation": "Stateless rules match only addresses, ports and protocols; they cannot match a domain name, and the partners' IPs keep changing."
       },
       {
         "key": "B",
@@ -1945,7 +1945,7 @@
         "explanation": "Security groups match IP addresses, not domains, so a prefix list of partner IPs goes stale as those addresses change."
       }
     ],
-    "explanation": "AWS Network Firewall's stateful domain list rule group reads the TLS SNI (and HTTP Host) of each connection, so an allow list of domains is enforced on the traffic itself regardless of which DNS server the workload used; it only sees traffic that the route tables send through its firewall endpoints, both outbound and on the return path from the internet gateway. DNS Firewall can be bypassed with another resolver, WAF cannot attach to a NAT gateway, and IP-based security group rules go stale. Read more: https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html",
+    "explanation": "AWS Network Firewall's stateful domain list rule group reads the TLS SNI (and HTTP Host) of each connection, so an allow list of domains is enforced on the traffic itself regardless of which DNS server the workload used; it only sees traffic that the route tables send through its firewall endpoints, both outbound and on the return path from the internet gateway. DNS Firewall can be bypassed with another resolver, stateless rules match addresses and ports rather than domains, and IP-based security group rules go stale. Read more: https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html",
     "reviewStatus": "draft",
@@ -2294,7 +2294,7 @@
     "conceptId": "s3-data-protection",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "Analysts save reports to an Amazon S3 bucket and sometimes overwrite or delete a file by mistake. The company wants to restore any earlier copy of a report, including one replaced minutes ago. Analysts must still be able to replace and delete reports as part of their normal work.\n\nWhich solution meets these requirements?",
+    "prompt": "Analysts save reports to an Amazon S3 bucket and sometimes overwrite or delete a file by mistake. The company wants to restore any earlier copy of a report, including one replaced minutes ago. Analysts must still be able to replace and delete reports as part of their normal work.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
     "options": [
       {
         "key": "A",
@@ -2303,7 +2303,7 @@
       {
         "key": "B",
         "text": "Enable S3 Object Lock in governance mode on the bucket with a default retention period of 30 days",
-        "explanation": "Object Lock retention stops analysts from deleting or overwriting locked versions, which blocks their normal work."
+        "explanation": "Object Lock depends on Versioning and adds a 30-day retention nobody asked for, which also stops versions from being permanently deleted; Versioning alone is enough."
       },
       {
         "key": "C",
@@ -2316,7 +2316,7 @@
         "explanation": "Changing the storage class lowers cost but keeps no earlier copies when a report is overwritten or deleted."
       }
     ],
-    "explanation": "With S3 Versioning, an overwrite creates a new version and a delete adds a delete marker, so every earlier version stays in the bucket and can be restored at once, while analysts can still replace and delete files. Object Lock blocks those normal deletes, access logs keep no data, and a lifecycle transition keeps no older copies. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+    "explanation": "With S3 Versioning, an overwrite creates a new version and a delete adds a delete marker, so every earlier version stays in the bucket and can be restored at once, while analysts can still replace and delete files. Object Lock depends on Versioning and adds a retention period nobody asked for, which also stops versions from being permanently deleted, access logs keep no data, and a lifecycle transition keeps no older copies. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
     "reviewStatus": "draft",
@@ -2698,7 +2698,7 @@
         "explanation": "The standby would still call KMS in us-east-1 to decrypt, which fails during the very outage it must survive."
       }
     ],
-    "explanation": "Related multi-Region keys share key ID and key material, so ciphertext produced under the us-east-1 primary can be decrypted by its eu-west-1 replica locally, with no cross-Region KMS call and no re-encryption. The multi-Region property must be set at creation, so the existing key cannot be converted; a lookalike key has different material; and a cross-Region grant still depends on KMS in us-east-1. Existing records encrypted under the old key need to be re-encrypted under the new key once. Read more: https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html",
+    "explanation": "Related multi-Region keys share key ID and key material, so ciphertext produced under the us-east-1 primary can be decrypted by its eu-west-1 replica locally, with no cross-Region KMS call and no re-encryption. The standby uses the Encryption SDK's multi-Region-aware keyring so that it calls the replica in eu-west-1 rather than the us-east-1 key ARN recorded with each record. The multi-Region property must be set at creation, so the existing key cannot be converted; a lookalike key has different material; and a cross-Region grant still depends on KMS in us-east-1. Existing records encrypted under the old key need to be re-encrypted under the new key once. Read more: https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html",
     "reviewStatus": "draft",
@@ -2854,7 +2854,7 @@
       },
       {
         "key": "C",
-        "text": "Add a dead-letter queue with a maximum receive count of 1 so a message is never handled twice",
+        "text": "Add a dead-letter queue to the queue with a maximum receive count of 1",
         "explanation": "Messages would move to the dead-letter queue on their second receive instead of being processed, so orders would be dropped."
       },
       {
@@ -3175,7 +3175,7 @@
     "conceptId": "storage-types",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A content management system runs on Linux EC2 instances in an Auto Scaling group across three Availability Zones. All instances must read and write the same set of uploaded files at the same time, and the files must stay available if an Availability Zone fails.\n\nWhich storage solution meets these requirements?",
+    "prompt": "A content management system runs on Linux EC2 instances in an Auto Scaling group across three Availability Zones. All instances must read and write the same set of uploaded files at the same time, and the files must stay available if an Availability Zone fails.\n\nWhich storage solution meets these requirements with the LEAST operational overhead?",
     "options": [
       {
         "key": "A",
@@ -3194,10 +3194,10 @@
       {
         "key": "D",
         "text": "An Amazon FSx for Windows File Server file system, mounted on every instance over SMB",
-        "explanation": "FSx for Windows File Server serves SMB for Windows workloads; Linux NFS clients in an Auto Scaling group are what EFS is built for."
+        "explanation": "Linux can mount FSx for Windows File Server over SMB, but it is built for Windows workloads and needs a directory and SMB client setup; EFS is the native NFS choice."
       }
     ],
-    "explanation": "Amazon EFS is a managed NFS file system that many Linux instances in different Availability Zones can mount at the same time, and a Regional file system stores data redundantly across zones. EBS Multi-Attach is limited to one zone, instance store is ephemeral, and FSx for Windows File Server targets Windows SMB clients. Read more: https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+    "explanation": "Amazon EFS is a managed NFS file system that many Linux instances in different Availability Zones can mount at the same time, and a Regional file system stores data redundantly across zones. EBS Multi-Attach is limited to one zone, instance store is ephemeral, and FSx for Windows File Server, although Linux can mount it over SMB, is built for Windows workloads and brings a directory and SMB clients to manage. Read more: https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
     "reviewStatus": "draft",
@@ -3229,8 +3229,8 @@
       },
       {
         "key": "C",
-        "text": "On-demand capacity mode on the table in both Regions",
-        "explanation": "On-demand mode changes how throughput is billed and scaled; it adds no replica and no restore capability."
+        "text": "DynamoDB Streams with a Lambda function that copies writes to a table in the second Region",
+        "explanation": "A one-way copy does not carry writes made in the second Region back to the first, and the company would own the replication code."
       },
       {
         "key": "D",
@@ -3242,7 +3242,7 @@
         "explanation": "Daily exports allow recovery only to the time of the last export, not to any second in the last 35 days."
       }
     ],
-    "explanation": "Global tables replicate a table across Regions with every replica accepting reads and writes, so each Region keeps working if the other fails. Point-in-time recovery keeps continuous backups and restores the table to any second in the last 35 days. DAX is a read cache, on-demand mode is a billing choice, and daily exports cannot reach an arbitrary second. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
+    "explanation": "Global tables replicate a table across Regions with every replica accepting reads and writes, so each Region keeps working if the other fails. Point-in-time recovery keeps continuous backups and restores the table to any second in the last 35 days. DAX is a read cache, a Streams and Lambda copy is custom one-way replication, and daily exports cannot reach an arbitrary second. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
     "reviewStatus": "draft",
@@ -3838,12 +3838,12 @@
     "conceptId": "serverless-lambda",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "An AWS Lambda function consumes an Amazon SQS standard queue through an event source mapping with a batch size of 10. When one message in a batch fails validation, the function throws an error and all 10 messages become visible again, so the nine that had already succeeded are processed a second time. Downstream systems are seeing duplicates. The team wants only the failed messages retried.\n\nWhich solution meets these requirements?",
+    "prompt": "An AWS Lambda function consumes an Amazon SQS standard queue through an event source mapping with a batch size of 10. When one message in a batch fails validation, the function throws an error and all 10 messages become visible again, so the nine that had already succeeded are processed a second time. Downstream systems are seeing duplicates. The team wants only the failed messages retried, and the function must keep receiving messages in batches of 10 so that the number of invocations does not grow.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
         "text": "Set the event source mapping's batch size to 1 so that each failure affects only its own message",
-        "explanation": "It isolates failures by giving up batching, which multiplies invocations and cuts throughput when the function can report failed items instead."
+        "explanation": "It isolates failures by giving up the batches of 10 the team must keep, which multiplies the number of invocations."
       },
       {
         "key": "B",
@@ -3857,10 +3857,10 @@
       {
         "key": "D",
         "text": "Configure an on-failure destination on the event source mapping to capture the failed batch",
-        "explanation": "Event source mapping on-failure destinations serve stream and Kafka sources; an SQS source still returns the whole batch to the queue."
+        "explanation": "An on-failure destination only records a batch that could not be processed; it does not change which messages of a batch are retried."
       }
     ],
-    "explanation": "With ReportBatchItemFailures turned on for the event source mapping, the function returns the IDs of the messages that failed, and Lambda deletes the rest of the batch from the queue, so only the failed messages become visible again. A batch size of 1 avoids duplicates by giving up batching, a maxReceiveCount of 1 dead-letters the successful messages too, and event source mapping destinations don't apply to SQS. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
+    "explanation": "With ReportBatchItemFailures turned on for the event source mapping, the function returns the IDs of the messages that failed, and Lambda deletes the rest of the batch from the queue, so only the failed messages become visible again. A batch size of 1 avoids duplicates only by giving up the batching the team must keep, a maxReceiveCount of 1 dead-letters the successful messages too, and an on-failure destination only records failed batches without changing which messages are retried. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
     "reviewStatus": "draft",
@@ -4147,11 +4147,11 @@
       },
       {
         "key": "E",
-        "text": "Put the instances behind a Network Load Balancer and send the S3 event notifications to it",
-        "explanation": "S3 event notifications go to SNS, SQS, Lambda or EventBridge, not to a load balancer, and a load balancer holds no backlog."
+        "text": "Scale the Auto Scaling group with scheduled actions set to the usual daily upload peaks",
+        "explanation": "A schedule follows the clock, not the amount of waiting work, so an unexpected burst of uploads still meets a fleet that is too small."
       }
     ],
-    "explanation": "An SQS queue holds each upload durably until a worker receives and deletes it, so a failed instance's message simply becomes visible again for another worker. Scaling on backlog per instance (visible messages divided by running instances) against how many messages one instance can work through in the acceptable time grows the fleet with the waiting work. CPU doesn't measure the backlog, SNS over HTTP pushes every message to every instance, and S3 can't send events to a load balancer. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+    "explanation": "An SQS queue holds each upload durably until a worker receives and deletes it, so a failed instance's message simply becomes visible again for another worker. Scaling on backlog per instance (visible messages divided by running instances) against how many messages one instance can work through in the acceptable time grows the fleet with the waiting work. CPU doesn't measure the backlog, SNS over HTTP pushes every message to every instance, and scheduled scaling follows the clock rather than the backlog. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
     "reviewStatus": "draft",
@@ -4681,8 +4681,8 @@
       },
       {
         "key": "B",
-        "text": "Amazon EBS Multi-Attach, keeping each volume attached to a second standby instance",
-        "explanation": "Multi-Attach shares one volume between instances; it makes no point-in-time copy to restore from."
+        "text": "A Recycle Bin retention rule that keeps snapshots of the tagged volumes for 14 days",
+        "explanation": "Recycle Bin holds snapshots after they are deleted so they can be recovered; it does not create a daily snapshot of anything."
       },
       {
         "key": "C",
@@ -4694,7 +4694,7 @@
         "text": "An Amazon Data Lifecycle Manager policy on the tag with a daily schedule and 14-day retention"
       }
     ],
-    "explanation": "Data Lifecycle Manager policies select EBS volumes or instances by tag, create snapshots on a schedule and delete them once they pass the retention age or count, with no scripts to maintain. A cron job is the script the company wants to avoid, Multi-Attach shares a volume rather than copying it, and S3 Lifecycle rules can't see EBS snapshots. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
+    "explanation": "Data Lifecycle Manager policies select EBS volumes or instances by tag, create snapshots on a schedule and delete them once they pass the retention age or count, with no scripts to maintain. A cron job is the script the company wants to avoid, Recycle Bin only retains snapshots that were deleted, and S3 Lifecycle rules can't see EBS snapshots. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
     "reviewStatus": "draft",
@@ -4716,13 +4716,13 @@
     "options": [
       {
         "key": "A",
-        "text": "Convert each email to audio with Amazon Polly and score the tone of the audio",
-        "explanation": "Polly turns text into speech; it doesn't judge sentiment, and converting text to audio adds a step for nothing."
+        "text": "Detect each email's key phrases with Amazon Comprehend and match them to a word list",
+        "explanation": "Key phrase detection returns the noun phrases in a text, not a sentiment; the center would have to build and tune its own scoring from word lists."
       },
       {
         "key": "B",
-        "text": "Run each email through Amazon Transcribe and use the sentiment in its output",
-        "explanation": "Transcribe works on audio, and its sentiment scores come from call analytics on speech; the emails are already text."
+        "text": "Index the emails in Amazon Kendra and query the index for negative wording",
+        "explanation": "Kendra is a search service: it finds documents that answer a query and does not label each email as positive, negative, neutral or mixed."
       },
       {
         "key": "C",
@@ -4734,7 +4734,7 @@
         "explanation": "A custom model needs labeled data and someone with ML skills to train and host it, which the center lacks."
       }
     ],
-    "explanation": "Comprehend's sentiment analysis returns POSITIVE, NEGATIVE, NEUTRAL or MIXED for a block of text using a pretrained model, singly or in batch jobs, so no ML expertise or training is needed. Polly turns text into speech, Transcribe turns speech into text, and a SageMaker model needs labeled data and someone to build it. Read more: https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html",
+    "explanation": "Comprehend's sentiment analysis returns POSITIVE, NEGATIVE, NEUTRAL or MIXED for a block of text using a pretrained model, singly or in batch jobs, so no ML expertise or training is needed. Key phrase detection extracts noun phrases without judging tone, Kendra searches documents rather than classifying them, and a SageMaker model needs labeled data and someone to build it. Read more: https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html",
     "reviewStatus": "draft",
@@ -4884,7 +4884,7 @@
       },
       {
         "key": "B",
-        "text": "Point the launch template at the new AMI and start an instance refresh with 90% minimum healthy and rollback"
+        "text": "Point the launch template at the new AMI and start an instance refresh with a minimum healthy percentage and rollback"
       },
       {
         "key": "C",
@@ -4893,11 +4893,11 @@
       },
       {
         "key": "D",
-        "text": "Terminate the instances together so the group relaunches them from the updated launch template",
-        "explanation": "Replacing every instance at once drops capacity far below 90% and offers no rollback."
+        "text": "Launch a second Auto Scaling group from the new AMI and move the load balancer to it in one step",
+        "explanation": "A one-step switch is not gradual, and nothing rolls back automatically if the new instances fail their health checks."
       }
     ],
-    "explanation": "Immutable infrastructure replaces servers instead of changing them: a new launch template version references the tested AMI, and an instance refresh replaces instances in batches while keeping the minimum healthy percentage in service, rolling back to the previous configuration if the refresh fails. Patch Manager patches in place, an AMI set as default only affects future launches, and terminating every instance at once breaks the capacity floor. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html",
+    "explanation": "Immutable infrastructure replaces servers instead of changing them: a new launch template version references the tested AMI, and an instance refresh replaces instances in batches while keeping the minimum healthy percentage in service, rolling back to the previous configuration if the refresh fails. Patch Manager patches in place, an AMI set as default only affects future launches, and a one-step switch to a second group is neither gradual nor rolled back automatically. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html",
     "reviewStatus": "draft",
@@ -5007,8 +5007,8 @@
       },
       {
         "key": "B",
-        "text": "An alarm on HealthyHostCount falling below the Auto Scaling group's desired capacity",
-        "explanation": "Healthy hosts can still answer slowly; host count says nothing about how long users wait."
+        "text": "An alarm on the Average statistic of TargetResponseTime with a threshold of 500 milliseconds",
+        "explanation": "A tighter threshold still averages the slow tail away: a few multi-second requests barely move the mean of many fast ones."
       },
       {
         "key": "C",
@@ -5016,11 +5016,11 @@
       },
       {
         "key": "D",
-        "text": "An alarm on the Sum of RequestCount rising above the application's usual daily peak",
-        "explanation": "Request volume can rise without slowing responses, and responses can slow without a rise in volume."
+        "text": "An alarm on the p50 statistic of TargetResponseTime with a threshold of 1 second",
+        "explanation": "The median only says that half of the requests were faster; it stays low while the slowest few percent wait for seconds."
       }
     ],
-    "explanation": "An objective about the 99th percentile needs the p99 percentile statistic: TargetResponseTime supports percentiles, and an alarm on p99 above 1 second fires when more than 1% of requests take longer than the objective allows, which an average hides when most requests are fast. Maximum reacts to a single outlier, HealthyHostCount measures availability rather than latency, and RequestCount measures volume. Read more: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html",
+    "explanation": "An objective about the 99th percentile needs the p99 percentile statistic: TargetResponseTime supports percentiles, and an alarm on p99 above 1 second fires when more than 1% of requests take longer than the objective allows, which an average hides when most requests are fast. Maximum reacts to a single outlier, and neither a tighter threshold on the average nor the median (p50) shows what the slowest 1% of requests experience. Read more: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html",
     "reviewStatus": "draft",
@@ -5505,20 +5505,20 @@
       },
       {
         "key": "B",
-        "text": "Throughput Optimized HDD (st1), striped across several volumes in the OS",
-        "explanation": "st1 is built for large sequential throughput, and the requirement is one volume with very high random IOPS."
+        "text": "Provisioned IOPS SSD (io1), with the IOPS provisioned to the maximum",
+        "explanation": "An io1 volume can be provisioned up to 64,000 IOPS and is designed for single-digit millisecond latency, short on both counts."
       },
       {
         "key": "C",
-        "text": "Cold HDD (sc1), sized large enough to raise its baseline performance",
-        "explanation": "sc1 is the lowest-cost HDD for infrequently accessed data and delivers a few hundred IOPS at most."
+        "text": "General Purpose SSD (gp2), sized large enough to reach its maximum IOPS",
+        "explanation": "gp2 performance grows with size but stops at 16,000 IOPS per volume, far below the 150,000 required."
       },
       {
         "key": "D",
         "text": "Provisioned IOPS SSD (io2) Block Express, with 150,000 IOPS provisioned"
       }
     ],
-    "explanation": "io2 Block Express volumes can be provisioned up to 256,000 IOPS each with sub-millisecond latency, which is the volume type for I/O-intensive databases. gp3 tops out at 80,000 IOPS per volume, and the HDD types are built for throughput or cold data rather than random IOPS. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+    "explanation": "io2 Block Express volumes can be provisioned up to 256,000 IOPS each with sub-millisecond latency, which is the volume type for I/O-intensive databases. gp3 tops out at 80,000 IOPS per volume, io1 at 64,000 and gp2 at 16,000, so none of them reaches 150,000 IOPS on a single volume. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
     "reviewStatus": "draft",
@@ -5640,15 +5640,15 @@
       },
       {
         "key": "C",
-        "text": "Raise the function's timeout to 15 minutes so that requests are not cut off while the environments initialize",
-        "explanation": "A longer timeout only avoids errors; users still wait for initialization."
+        "text": "Invoke the function from an Amazon EventBridge schedule every 5 minutes so that its execution environment stays warm",
+        "explanation": "A scheduled ping keeps about one environment warm; the other concurrent requests at 09:00 still start cold."
       },
       {
         "key": "D",
         "text": "Configure provisioned concurrency of 200 on a function alias, scheduled with Application Auto Scaling before 09:00"
       }
     ],
-    "explanation": "Provisioned concurrency initializes the requested number of execution environments ahead of time, so requests are served without a cold start, and Application Auto Scaling can schedule it to be in place before the 09:00 jump. Reserved concurrency only sets a limit, more memory shortens but does not remove initialization, and a longer timeout changes nothing users feel. Read more: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
+    "explanation": "Provisioned concurrency initializes the requested number of execution environments ahead of time, so requests are served without a cold start, and Application Auto Scaling can schedule it to be in place before the 09:00 jump. Reserved concurrency only sets a limit, more memory shortens but does not remove initialization, and a scheduled ping keeps only about one environment warm. Read more: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
     "reviewStatus": "draft",
@@ -5922,8 +5922,8 @@
       },
       {
         "key": "B",
-        "text": "An Amazon FSx for Windows File Server file system, with the S3 data copied in by a scheduled job",
-        "explanation": "FSx for Windows serves SMB to Windows clients and has no link to S3, so it fits neither the Linux nodes nor the S3 workflow."
+        "text": "An Amazon FSx for OpenZFS file system, with the S3 data copied in by an AWS DataSync task",
+        "explanation": "FSx for OpenZFS is an NFS file system for general workloads; it does not scale out to hundreds of GB/s and has no lazy loading from or export to S3."
       },
       {
         "key": "C",
@@ -5935,7 +5935,7 @@
         "explanation": "Mountpoint gives high read throughput but not full POSIX semantics, such as modifying files in place or locking."
       }
     ],
-    "explanation": "FSx for Lustre is a high-performance parallel file system with sub-millisecond latency and throughput that scales to hundreds of GB/s; a data repository association lazy-loads objects from S3 on first access and exports changed files back. EFS is not built for that throughput, FSx for Windows serves SMB without S3 integration, and Mountpoint is not fully POSIX. Read more: https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html",
+    "explanation": "FSx for Lustre is a high-performance parallel file system with sub-millisecond latency and throughput that scales to hundreds of GB/s; a data repository association lazy-loads objects from S3 on first access and exports changed files back. EFS is not built for that throughput, FSx for OpenZFS neither scales out that far nor links to S3, and Mountpoint is not fully POSIX. Read more: https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html",
     "reviewStatus": "draft",
@@ -6062,7 +6062,7 @@
       },
       {
         "key": "D",
-        "text": "Move the objects to S3 Intelligent-Tiering and let it place each object by its access pattern"
+        "text": "Move the objects to S3 Intelligent-Tiering with a lifecycle rule 0 days after upload"
       }
     ],
     "explanation": "S3 Intelligent-Tiering monitors each object's access and moves it between frequent and infrequent access tiers automatically, with no retrieval fees and the same millisecond latency, for a small per-object monitoring charge. Standard-IA and One Zone-IA charge retrievals that hurt when guesses are wrong, and Glacier Flexible Retrieval needs restores. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
@@ -6289,7 +6289,7 @@
     "conceptId": "dynamodb-cost",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "A DynamoDB table in on-demand capacity mode serves a mature application. Its traffic has been nearly flat at about 4,000 reads and 1,000 writes per second, around the clock, for a year, and the table holds 200 GB that is read constantly. The company wants to cut the table's cost significantly for the next 3 years.\n\nWhich solution meets these requirements?",
+    "prompt": "A DynamoDB table in on-demand capacity mode serves a mature application. Its traffic has been nearly flat at about 4,000 reads and 1,000 writes per second, around the clock, for a year, and the table holds 200 GB that is read constantly. The company wants to cut the table's cost significantly for the next 3 years.\n\nWhich solution meets these requirements MOST cost-effectively?",
     "options": [
       {
         "key": "A",
@@ -6308,10 +6308,10 @@
       {
         "key": "D",
         "text": "Switch the table to provisioned capacity with auto scaling that has a wide range and no reserved capacity",
-        "explanation": "Provisioned capacity already beats on-demand for flat traffic, but without a reservation the 3-year commitment brings no discount."
+        "explanation": "Provisioned capacity already beats on-demand for flat traffic, but without a reservation the 3-year horizon earns no further discount, so it costs more than the reserved option."
       }
     ],
-    "explanation": "For flat, predictable traffic, provisioned capacity costs less than paying per request, and reserved capacity adds a further discount for committing to a level of throughput for one or three years. The Standard-IA table class suits tables dominated by storage rather than throughput, DAX adds cost unless reads are highly repetitive, and provisioned capacity without a reservation leaves the long-term discount unused. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+    "explanation": "For flat, predictable traffic, provisioned capacity costs less than paying per request, and reserved capacity adds a further discount for committing to a level of throughput for one or three years. The Standard-IA table class suits tables dominated by storage rather than throughput, DAX adds cost unless reads are highly repetitive, and provisioned capacity without a reservation is cheaper than on-demand but leaves the long-term discount unused, so it is not the most cost-effective choice. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
     "reviewStatus": "draft",
@@ -6393,7 +6393,7 @@
         "explanation": "Storage price is not the problem; every download still pays S3 data transfer out from whichever Region it is in."
       }
     ],
-    "explanation": "CloudFront serves repeat downloads from its edge caches, so most requests never reach the bucket, and on the CloudFront pricing page transfer from AWS origins such as S3 to CloudFront is free, with transfer out to viewers generally priced below S3's. Requester Pays refuses anonymous access, Transfer Acceleration adds charges, and moving Regions does not change transfer out. Read more: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ConfiguringCaching.html",
+    "explanation": "CloudFront serves repeat downloads from its edge caches, so most requests never reach the bucket, and on the CloudFront pricing page (https://aws.amazon.com/cloudfront/pricing/) transfer from AWS origins such as S3 to CloudFront is free, with transfer out to viewers generally priced below S3's. Requester Pays refuses anonymous access, Transfer Acceleration adds charges, and moving Regions does not change transfer out. Read more: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ConfiguringCaching.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ConfiguringCaching.html",
     "reviewStatus": "draft",
@@ -6412,7 +6412,7 @@
     "conceptId": "ebs-cost",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A development environment runs 40 On-Demand EC2 instances with gp2 EBS volumes. Developers use it only from 08:00 to 18:00 on weekdays, and the instances are stateless apart from their EBS volumes. The company wants to cut the environment's cost without affecting developers during working hours.\n\nWhich TWO actions together meet these requirements? (Select TWO.)",
+    "prompt": "A development environment runs 40 On-Demand EC2 instances with gp2 EBS volumes. Developers use it only from 08:00 to 18:00 on weekdays, and the instances are stateless apart from their EBS volumes. The company wants to cut the environment's cost, and no instance may be interrupted or slowed down during working hours.\n\nWhich TWO actions together meet these requirements? (Select TWO.)",
     "options": [
       {
         "key": "A",
@@ -6429,16 +6429,16 @@
       },
       {
         "key": "D",
-        "text": "Move the instances to Dedicated Instances so that they run on hardware reserved for the company",
-        "explanation": "Dedicated Instances carry a higher price than shared tenancy and do nothing to reduce idle hours."
+        "text": "Replace the On-Demand Instances with Spot Instances that stop when they are interrupted",
+        "explanation": "Spot capacity can be reclaimed with a two-minute warning at any time, including mid-morning, which interrupts developers at work."
       },
       {
         "key": "E",
-        "text": "Migrate the gp2 volumes to io2 so that the instances start faster each morning after being stopped",
-        "explanation": "io2 volumes cost more per GB and bill for provisioned IOPS, raising cost rather than lowering it."
+        "text": "Migrate the gp2 volumes to Throughput Optimized HDD (st1), which costs less per GB than SSD",
+        "explanation": "st1 volumes cannot be used as boot volumes, start at 125 GiB and are slow for the random I/O of a development machine."
       }
     ],
-    "explanation": "Stopped instances do not bill for compute, so stopping them for nights and weekends removes about 70% of instance hours, and gp3 is priced lower per GB than gp2 while giving a 3,000 IOPS baseline that can be changed in place. Reserved Instances bill around the clock, Dedicated Instances cost more, and io2 is a premium volume type. Read more: https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html",
+    "explanation": "Stopped instances do not bill for compute, so stopping them for nights and weekends removes about 70% of instance hours, and gp3 is priced lower per GB than gp2 while giving a 3,000 IOPS baseline that can be changed in place. Reserved Instances bill around the clock, Spot Instances can be reclaimed in the middle of a working day, and st1 volumes cannot boot an instance and are slow for random I/O. Read more: https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html",
     "reviewStatus": "draft",
@@ -6631,7 +6631,7 @@
     "conceptId": "ec2-purchasing-options",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A company runs stateless queue workers as Amazon ECS tasks on AWS Fargate. The workers pull jobs from an SQS queue, and a job that is interrupted simply returns to the queue and is retried. The company wants the lowest compute cost for these tasks and does not want to manage EC2 instances.\n\nWhich solution meets these requirements?",
+    "prompt": "A company runs stateless queue workers as Amazon ECS tasks on AWS Fargate. The workers pull jobs that each run for 20 to 40 minutes from an SQS queue that is busy around the clock, and a job that is interrupted simply returns to the queue and is retried. The company wants the lowest compute cost for these tasks and does not want to manage EC2 instances.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -6763,7 +6763,7 @@
       {
         "key": "B",
         "text": "Grow the gp2 volume to 2,000 GiB so that its baseline rises to 6,000 IOPS",
-        "explanation": "A gp2 volume's IOPS rise with its size, so this pays for 1,500 GiB of storage the data does not need."
+        "explanation": "A gp2 volume tops out at 250 MiB/s whatever its size, short of the 400 MiB/s needed, and the extra 1,500 GiB is storage the data does not use."
       },
       {
         "key": "C",
@@ -6776,7 +6776,7 @@
         "explanation": "st1 is built for large sequential reads and writes; its small-block random IOPS fall far short of what a database needs."
       }
     ],
-    "explanation": "gp3 includes 3,000 IOPS and 125 MiB/s at any size and lets you provision more IOPS and throughput independently of capacity, so a 500 GiB gp3 volume can be set to 6,000 IOPS and 400 MiB/s without buying extra storage. Growing gp2 pays for unused gigabytes, io2 costs more than the workload needs, and st1 is an HDD type for sequential throughput, not random IOPS. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "explanation": "gp3 includes 3,000 IOPS and 125 MiB/s at any size and lets you provision more IOPS and throughput independently of capacity, so a 500 GiB gp3 volume can be set to 6,000 IOPS and 400 MiB/s without buying extra storage. Growing gp2 pays for unused gigabytes and still tops out at 250 MiB/s, io2 costs more than the workload needs, and st1 is an HDD type for sequential throughput, not random IOPS. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
     "reviewStatus": "draft",
@@ -6977,11 +6977,11 @@
       },
       {
         "key": "D",
-        "text": "A burstable general purpose family, such as T3",
-        "explanation": "Burstable instances suit low, spiky CPU use and top out far below 1 TiB of memory."
+        "text": "A general purpose family, such as M7i",
+        "explanation": "General purpose instances carry about half the memory per vCPU of memory optimized ones, so a node that is mostly RAM pays for CPU it does not need."
       }
     ],
-    "explanation": "Memory optimized families such as R have the highest memory-to-vCPU ratio and are built for workloads that process large data sets in memory. Compute optimized instances would buy unneeded CPU to reach the RAM, storage optimized instances pay for local NVMe the engine ignores, and burstable instances are far too small. Read more: https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html",
+    "explanation": "Memory optimized families such as R have the highest memory-to-vCPU ratio and are built for workloads that process large data sets in memory. Compute optimized instances would buy unneeded CPU to reach the RAM, storage optimized instances pay for local NVMe the engine ignores, and general purpose instances carry about half the memory per vCPU. Read more: https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html",
     "reviewStatus": "draft",
@@ -7451,12 +7451,12 @@
     "conceptId": "data-lakes",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A retail company already queries its sales data in Amazon S3 with Amazon Athena. Business users now want interactive dashboards with filters and drill-downs that they can open in a browser and share with several hundred colleagues, without the company running any BI servers.\n\nWhich solution meets these requirements?",
+    "prompt": "A retail company already queries its sales data in Amazon S3 with Amazon Athena. Business users now want interactive dashboards with filters and drill-downs that they can open in a browser and share with several hundred colleagues, without the company running any BI servers or loading the data into another data store.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
-        "text": "Amazon CloudWatch dashboards built on the Athena query metrics",
-        "explanation": "CloudWatch dashboards chart operational metrics and logs; they are not a business intelligence tool for sales data."
+        "text": "Amazon OpenSearch Dashboards on a domain that the sales data is loaded into",
+        "explanation": "OpenSearch Dashboards chart data indexed in an OpenSearch Service domain, so the sales data would be copied out of S3 into a cluster the company sizes."
       },
       {
         "key": "B",
@@ -7473,7 +7473,7 @@
         "explanation": "Downloaded results are static files, not interactive dashboards with filters and drill-downs shared from one place."
       }
     ],
-    "explanation": "Amazon Quick Sight (formerly Amazon QuickSight, now part of Amazon Quick) is a managed business intelligence service: it connects to Athena, and authors publish interactive dashboards that users open in a browser. CloudWatch dashboards show operational metrics, a self-hosted BI server means running servers, and downloaded query results are not dashboards. Read more: https://docs.aws.amazon.com/quick/latest/userguide/what-is.html",
+    "explanation": "Amazon Quick Sight (formerly Amazon QuickSight, now part of Amazon Quick) is a managed business intelligence service: it connects to Athena, and authors publish interactive dashboards that users open in a browser. OpenSearch Dashboards need the data copied into an OpenSearch domain, a self-hosted BI server means running servers, and downloaded query results are not dashboards. Read more: https://docs.aws.amazon.com/quick/latest/userguide/what-is.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html",
     "reviewStatus": "draft",
@@ -7748,19 +7748,19 @@
       {
         "key": "B",
         "text": "Move the server to a t4g.large instance with Graviton processors",
-        "explanation": "A t4g.large is still a burstable instance with a baseline well below 70%, so it runs out of credits the same way."
+        "explanation": "A t4g.large is still a burstable instance with a baseline of about 30%. It launches in unlimited mode by default, so at a sustained 70% it accrues surplus credit charges that cost more than a fixed performance instance."
       },
       {
         "key": "C",
-        "text": "Attach a gp3 volume with more provisioned IOPS and throughput",
-        "explanation": "The bottleneck is CPU credits, not storage, so faster storage leaves the throttling in place."
+        "text": "Buy a Compute Savings Plan that covers the t3.large instance",
+        "explanation": "A Savings Plan lowers the hourly price, but the instance is still throttled to its baseline once the credits run out."
       },
       {
         "key": "D",
         "text": "Move the server to a fixed performance instance such as m7i.large"
       }
     ],
-    "explanation": "Burstable instances suit workloads that run below their baseline most of the time. When average CPU stays above the break-even point, a T instance in unlimited mode costs more than an equivalent fixed performance instance, and in standard mode it is throttled, so an M-family instance is the right choice. Another burstable type has the same problem, and storage is not the bottleneck. Read more: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html",
+    "explanation": "Burstable instances suit workloads that run below their baseline most of the time. When average CPU stays above the break-even point, a T instance in unlimited mode costs more than an equivalent fixed performance instance, and in standard mode it is throttled, so an M-family instance is the right choice. Another burstable type either throttles or bills surplus credits in the same way, and a Savings Plan changes the price, not the throttling. Read more: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html",
     "reviewStatus": "draft",
@@ -7918,8 +7918,8 @@
       },
       {
         "key": "B",
-        "text": "Export the database with Oracle Data Pump and import the dump file into Aurora PostgreSQL",
-        "explanation": "Data Pump files can be imported only into Oracle databases, and an export-import of 5 TB cannot fit a one-hour window anyway."
+        "text": "Convert the schema and code with AWS SCT, then run a full-load-only AWS DMS task at cutover",
+        "explanation": "Without change data capture the source must stop taking writes for the whole load, and copying 5 TB takes far longer than one hour."
       },
       {
         "key": "C",
@@ -7927,11 +7927,11 @@
       },
       {
         "key": "D",
-        "text": "Migrate to Amazon RDS for Oracle with Data Pump, then point the application at it",
-        "explanation": "This is a homogeneous move that keeps the company on Oracle, which it is trying to leave."
+        "text": "Replicate the server with AWS Application Migration Service, then cut over to the replica",
+        "explanation": "Application Migration Service rehosts the server on EC2 as it is, so the database is still Oracle and nothing is converted to PostgreSQL."
       }
     ],
-    "explanation": "A heterogeneous migration has two parts: DMS Schema Conversion (or the AWS Schema Conversion Tool) converts the Oracle schema and most PL/SQL code objects to PostgreSQL, and an AWS DMS task with full load plus change data capture copies the data and keeps it in sync until a short cutover. DMS alone creates only basic tables, Data Pump targets Oracle, and RDS for Oracle keeps the Oracle engine. Read more: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_BestPractices.html",
+    "explanation": "A heterogeneous migration has two parts: DMS Schema Conversion (or the AWS Schema Conversion Tool) converts the Oracle schema and most PL/SQL code objects to PostgreSQL, and an AWS DMS task with full load plus change data capture copies the data and keeps it in sync until a short cutover. DMS alone creates only basic tables, a full load without CDC needs the source frozen for far longer than an hour, and Application Migration Service rehosts the Oracle server unchanged. Read more: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_BestPractices.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_BestPractices.html",
     "reviewStatus": "draft",
@@ -7950,7 +7950,7 @@
     "conceptId": "caching",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A storefront reads product prices through Amazon ElastiCache with lazy loading and a one-hour TTL. After the pricing team changes a price in the database, customers keep seeing the old price for up to an hour. The company needs readers to see a new price as soon as it is written, and read traffic must stay on the cache.\n\nWhich change meets these requirements?",
+    "prompt": "A storefront reads product prices through Amazon ElastiCache with lazy loading and a one-hour TTL. After the pricing team changes a price through the application, which writes it to the database, customers keep seeing the old price for up to an hour. The company needs readers to see a new price as soon as it is written, and read traffic must stay on the cache.\n\nWhich change meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -7964,15 +7964,15 @@
       },
       {
         "key": "C",
-        "text": "Read prices from the database and use the cache only when the database is busy",
-        "explanation": "This sends most read traffic back to the database, which the company wants to avoid."
+        "text": "Have a scheduled job reload all prices from the database into the cache every 5 minutes",
+        "explanation": "A periodic reload still leaves a price stale for up to 5 minutes after it is written."
       },
       {
         "key": "D",
         "text": "Have the application update the cached price whenever it writes a price to the database"
       }
     ],
-    "explanation": "With write-through, the application updates the cache in the same step that writes the database, so cached prices are never older than the last write and reads still hit the cache; a TTL can stay to clear entries nobody reads. A shorter TTL only shrinks the stale window, replicas copy stale data, and reading from the database moves the load back. Read more: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+    "explanation": "With write-through, the application updates the cache in the same step that writes the database, so cached prices are never older than the last write and reads still hit the cache; a TTL can stay to clear entries nobody reads. A shorter TTL only shrinks the stale window, replicas copy stale data, and a scheduled reload still lags each write by minutes. Read more: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
     "reviewStatus": "draft",
@@ -8091,11 +8091,11 @@
       },
       {
         "key": "D",
-        "text": "Add targets to the load balancer so that the origin can handle the misses",
-        "explanation": "More targets let the origin absorb the misses but do nothing to the hit ratio."
+        "text": "Turn on compression and have the origin send Cache-Control: public on its responses",
+        "explanation": "Compression shrinks responses and Cache-Control: public permits caching, but neither takes cookies or User-Agent out of the cache key."
       }
     ],
-    "explanation": "Every value in the cache key splits the cache: with all cookies, all query strings and User-Agent in the key, nearly every request is a different object. Keeping only the lang query string in the cache policy (and forwarding anything else the origin needs through an origin request policy) lets requests share cached pages. Origin Shield and longer TTLs cannot help with a fragmented key, and more targets only absorb the misses. Read more: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
+    "explanation": "Every value in the cache key splits the cache: with all cookies, all query strings and User-Agent in the key, nearly every request is a different object. Keeping only the lang query string in the cache policy (and forwarding anything else the origin needs through an origin request policy) lets requests share cached pages. Origin Shield and longer TTLs cannot help with a fragmented key, and compression or a Cache-Control: public header leaves the key as fragmented as before. Read more: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
     "reviewStatus": "draft",
@@ -8613,7 +8613,7 @@
     "conceptId": "edge-acceleration",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "A B2B API runs behind Application Load Balancers in us-east-1 and eu-central-1. Enterprise customers' firewalls allow outbound traffic only to IP addresses on a fixed list. If a Region fails, clients must move to the other Region within about a minute regardless of DNS caching, and the team wants to send 10% of traffic to eu-central-1 while it validates a release.\n\nWhich solution meets these requirements?",
+    "prompt": "A B2B API runs behind Application Load Balancers in us-east-1 and eu-central-1. Enterprise customers' firewalls allow outbound traffic only to IP addresses on a fixed list. If a Region fails, clients must move to the other Region within about a minute regardless of DNS caching, and the team wants eu-central-1 to take only 10% of its usual traffic while it validates a release there.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -8622,7 +8622,7 @@
       },
       {
         "key": "B",
-        "text": "AWS Global Accelerator with two endpoint groups and a traffic dial set for the 10% split"
+        "text": "AWS Global Accelerator with two endpoint groups and the eu-central-1 traffic dial set to 10%"
       },
       {
         "key": "C",
@@ -8635,7 +8635,7 @@
         "explanation": "Routing controls give a reliable failover switch, but they still act through DNS records, so cached answers and changing load balancer IPs remain."
       }
     ],
-    "explanation": "Global Accelerator provides two static anycast IP addresses for customers to allow-list; it health checks the endpoint groups and shifts traffic away from an unhealthy Region without any DNS change, and a traffic dial sets the share of traffic each Region's endpoint group receives. Route 53 records, weighted NLB records and ARC routing controls all act through DNS, and only the NLB option offers fixed IP addresses. Read more: https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups.html",
+    "explanation": "Global Accelerator provides two static anycast IP addresses for customers to allow-list; it health checks the endpoint groups and shifts traffic away from an unhealthy Region without any DNS change, and the traffic dial on the eu-central-1 endpoint group limits it to 10% of the traffic that would otherwise be routed there, with the rest going to us-east-1. Route 53 records, weighted NLB records and ARC routing controls all act through DNS, and only the NLB option offers fixed IP addresses. Read more: https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups.html",
     "reviewStatus": "draft",
@@ -8825,7 +8825,7 @@
     "conceptId": "s3-storage-classes",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "An application overwrites the same objects in a versioned Amazon S3 bucket many times a day, and it uploads large files with multipart upload, some of which fail partway. S3 Storage Lens shows that most of the bucket's bytes are noncurrent versions and incomplete multipart uploads. The company must still be able to recover an overwritten object for 7 days.\n\nWhich TWO actions reduce the bucket's storage cost? (Select TWO.)",
+    "prompt": "An application overwrites the same objects in a versioned Amazon S3 bucket many times a day, and it uploads large files with multipart upload, some of which fail partway. S3 Storage Lens shows that most of the bucket's bytes are noncurrent versions and incomplete multipart uploads. The company must still be able to recover an overwritten object for 7 days.\n\nWhich TWO actions lower the bucket's storage cost the MOST while meeting the recovery requirement? (Select TWO.)",
     "options": [
       {
         "key": "A",
@@ -8973,11 +8973,11 @@
       },
       {
         "key": "D",
-        "text": "Tag resources with a project key and filter AWS CloudTrail events by that tag each month",
-        "explanation": "CloudTrail records API activity, not costs, so it cannot show what each project spent."
+        "text": "Create a resource group for each project in AWS Resource Groups and group by it in Cost Explorer",
+        "explanation": "Resource groups organize resources for operations; Cost Explorer cannot group by them, only by dimensions such as activated cost allocation tags."
       }
     ],
-    "explanation": "A user-defined tag becomes a cost allocation tag once it is activated in the Billing console, and from then on Cost Explorer and the Cost and Usage Report can group and filter costs by its values. Budgets need the same tag to separate projects, Storage Lens covers only S3 usage, and CloudTrail logs API calls rather than charges. Read more: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html",
+    "explanation": "A user-defined tag becomes a cost allocation tag once it is activated in the Billing console, and from then on Cost Explorer and the Cost and Usage Report can group and filter costs by its values. Budgets need the same tag to separate projects, Storage Lens covers only S3 usage, and resource groups are not a dimension that Cost Explorer can group by. Read more: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html",
     "reviewStatus": "draft",
@@ -9343,7 +9343,7 @@
       },
       {
         "key": "D",
-        "text": "Load the data into Amazon Redshift, which stores it by column, and run the reports there"
+        "text": "Load the data into Amazon Redshift and run the reports there"
       }
     ],
     "explanation": "Amazon Redshift stores data in columnar format, so an aggregate over a few columns reads only those columns, with compression and parallel processing. The production instance can then shrink back to what the application needs. A same-sized replica adds a second large instance, DynamoDB scans are expensive, and caching does not help nightly scans. Read more: https://docs.aws.amazon.com/redshift/latest/dg/c_columnar_storage_disk_mem_mgmnt.html",
@@ -9502,15 +9502,15 @@
       },
       {
         "key": "C",
-        "text": "Send traffic between the VPCs through NAT gateways and their public addresses",
-        "explanation": "NAT gateways charge per GB processed, and traffic to public addresses is billed as data transfer."
+        "text": "Run a VPN appliance on EC2 in one VPC and connect it to a Site-to-Site VPN on the other VPC",
+        "explanation": "The VPN bills for every connection hour, the appliance instance costs extra and its throughput is limited; peering has no hourly charge."
       },
       {
         "key": "D",
         "text": "Create a VPC peering connection and add routes to both VPCs' route tables"
       }
     ],
-    "explanation": "VPC peering connects two VPCs directly with no hourly or processing charge; you pay only standard data transfer, and traffic that stays in one Availability Zone is free. AWS describes peering as the lowest-cost option for connecting a small number of VPCs. A transit gateway adds per-attachment and per-GB charges, PrivateLink adds endpoint and load balancer charges, and NAT gateways add processing fees. Read more: https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/vpc-peering.html",
+    "explanation": "VPC peering connects two VPCs directly with no hourly or processing charge; you pay only standard data transfer, and traffic that stays in one Availability Zone is free. AWS describes peering as the lowest-cost option for connecting a small number of VPCs. A transit gateway adds per-attachment and per-GB charges, PrivateLink adds endpoint and load balancer charges, and a VPN adds connection hours and an appliance to run. Read more: https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/vpc-peering.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/vpc-peering.html",
     "reviewStatus": "draft",
@@ -9529,7 +9529,7 @@
     "conceptId": "nat-gateways",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A development VPC spans three Availability Zones and has a NAT gateway in each zone. Instances in private subnets use them only to download a few gigabytes of software updates each month. If outbound internet access fails for a few hours, nobody is affected.\n\nWhich change lowers the cost the MOST?",
+    "prompt": "A development VPC spans three Availability Zones and has a NAT gateway in each zone. Instances in private subnets use them only to download a few gigabytes of software updates each month from vendor repositories on the public internet. If outbound internet access fails for a few hours, nobody is affected.\n\nWhich change lowers the cost the MOST?",
     "options": [
       {
         "key": "A",
@@ -9588,11 +9588,11 @@
       },
       {
         "key": "D",
-        "text": "Move the records to a private hosted zone associated with the application's VPC",
-        "explanation": "A private hosted zone answers only inside associated VPCs, so internet users could not resolve the names."
+        "text": "Keep the CNAME records and turn on query logging to find and remove names that are no longer used",
+        "explanation": "Query logging shows which names are queried, but the remaining CNAME queries are still billed and the apex still cannot be a CNAME."
       }
     ],
-    "explanation": "Route 53 does not charge for alias queries to AWS resources such as load balancers and CloudFront distributions, and an alias record, unlike a CNAME, can be created at the zone apex. A longer TTL only reduces billed CNAME queries, Resolver endpoints serve VPC-to-on-premises DNS, and private hosted zones are invisible to the internet. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
+    "explanation": "Route 53 does not charge for alias queries to AWS resources such as load balancers and CloudFront distributions, and an alias record, unlike a CNAME, can be created at the zone apex. A longer TTL only reduces billed CNAME queries, Resolver endpoints serve VPC-to-on-premises DNS, and query logging only reports on queries that are still billed. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
     "reviewStatus": "draft",
@@ -9652,7 +9652,7 @@
     "conceptId": "ebs-cost",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A database server uses a 1 TiB Provisioned IOPS SSD (io1) volume provisioned with 10,000 IOPS. Monitoring shows it needs at most a steady 10,000 IOPS and 250 MiB/s, and single-digit millisecond latency is fine for it. The company wants to cut the volume's cost without lowering its performance or taking the server down.\n\nWhich solution meets these requirements?",
+    "prompt": "A database server uses a 1 TiB Provisioned IOPS SSD (io1) volume provisioned with 10,000 IOPS. Monitoring shows it needs at most a steady 10,000 IOPS and 250 MiB/s, and single-digit millisecond latency is fine for it. The company wants to cut the volume's cost without lowering its performance or taking the server down.\n\nWhich solution meets these requirements MOST cost-effectively?",
     "options": [
       {
         "key": "A",
@@ -9743,8 +9743,8 @@
       },
       {
         "key": "B",
-        "text": "Delete each monthly snapshot after 3 months and rely on the daily snapshots for restores",
-        "explanation": "The daily snapshots last 14 days, so deleting the monthly ones breaks the 7-year retention."
+        "text": "Add an S3 Lifecycle rule that moves the monthly snapshots to S3 Glacier Deep Archive",
+        "explanation": "EBS snapshots are not objects in a bucket the company owns, so S3 Lifecycle rules and S3 storage classes cannot be applied to them."
       },
       {
         "key": "C",
@@ -9756,7 +9756,7 @@
         "text": "Have Amazon Data Lifecycle Manager move monthly snapshots to the snapshot archive tier"
       }
     ],
-    "explanation": "The EBS snapshot archive tier costs up to 75% less for snapshots kept 90 days or longer that are rarely accessed, such as monthly compliance snapshots, and Data Lifecycle Manager can archive them on a schedule. Restoring an archived snapshot takes up to 72 hours, within the three days allowed. Snapshot prices barely differ by Region, deleting snapshots breaks retention, and AMIs are billed as the same snapshots. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html",
+    "explanation": "The EBS snapshot archive tier costs up to 75% less for snapshots kept 90 days or longer that are rarely accessed, such as monthly compliance snapshots, and Data Lifecycle Manager can archive them on a schedule. Restoring an archived snapshot takes up to 72 hours, within the three days allowed. Snapshot prices barely differ by Region, S3 Lifecycle rules cannot reach EBS snapshots, and AMIs are billed as the same snapshots. Read more: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html",
     "reviewStatus": "draft",
@@ -9789,7 +9789,7 @@
       },
       {
         "key": "C",
-        "text": "Run an AWS DataSync agent in the data center with a task to EFS and a throttle schedule"
+        "text": "Run an AWS DataSync agent in the data center with a scheduled task to EFS and a bandwidth limit"
       },
       {
         "key": "D",
@@ -9797,7 +9797,7 @@
         "explanation": "File Gateway writes to S3, not EFS, so the data takes two hops and is stored twice."
       }
     ],
-    "explanation": "AWS DataSync copies from NFS or SMB shares directly to EFS, FSx or S3, verifies integrity, and can limit bandwidth on a schedule. It is billed per GB moved. At 1 Gbps, 40 TB takes days, well within 3 weeks. Direct Connect is slow to provision for a one-off move, a script means building and running retries, verification and throttling yourself, and File Gateway lands the data in S3 instead of EFS. Read more: https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+    "explanation": "AWS DataSync copies from NFS or SMB shares directly to EFS, FSx or S3, verifies integrity, and lets a task run on a schedule with a bandwidth limit, so the heavy copying happens at night and at weekends. It is billed per GB moved. At 1 Gbps, 40 TB takes days, well within 3 weeks. Direct Connect is slow to provision for a one-off move, a script means building and running retries, verification and throttling yourself, and File Gateway lands the data in S3 instead of EFS. Read more: https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
     "reviewStatus": "draft",
@@ -10206,15 +10206,15 @@
       },
       {
         "key": "C",
-        "text": "Move all the instances into the first Availability Zone",
-        "explanation": "Packing production into one zone ends cross-zone traffic but leaves the whole workload exposed to one zone failure."
+        "text": "Add an interface VPC endpoint for the partner's API in each of the three zones",
+        "explanation": "Interface endpoints connect to AWS services and PrivateLink endpoint services; an API that is published only on the internet has none to connect to."
       },
       {
         "key": "D",
         "text": "Add a NAT gateway in each zone and route each zone's subnets to their own"
       }
     ],
-    "explanation": "A NAT gateway lives in one Availability Zone. Giving each zone its own NAT gateway and routing each zone's private subnets to it keeps traffic inside the zone, which removes the cross-zone data transfer charges, and a zone failure affects only that zone. The extra hourly charges are small next to terabytes of cross-zone transfer. A NAT instance keeps both problems, a gateway endpoint cannot reach the partner, and one zone loses resilience. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html",
+    "explanation": "A NAT gateway lives in one Availability Zone. Giving each zone its own NAT gateway and routing each zone's private subnets to it keeps traffic inside the zone, which removes the cross-zone data transfer charges, and a zone failure affects only that zone. The extra hourly charges are small next to terabytes of cross-zone transfer. A NAT instance keeps both problems, a gateway endpoint cannot reach the partner, and an interface endpoint needs a PrivateLink service that an internet API does not offer. Read more: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html",
     "reviewStatus": "draft",
@@ -10255,7 +10255,7 @@
         "explanation": "Rates differ little between Regions, and the traffic would still leave over the internet at internet rates."
       }
     ],
-    "explanation": "Data transfer out over AWS Direct Connect is billed at a lower per-GB rate than data transfer out to the internet, and a dedicated or hosted connection gives steady, high throughput. At 150 TB a month out, the saving outweighs the port hours. Inbound data is free either way. Extra VPN tunnels keep internet rates, Transfer Acceleration adds a fee, and other Regions still bill internet rates. Read more: https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+    "explanation": "Data transfer out over AWS Direct Connect is billed at a lower per-GB rate than data transfer out to the internet (see https://aws.amazon.com/directconnect/pricing/), and a dedicated or hosted connection gives steady, high throughput. At 150 TB a month out, the saving outweighs the port hours. Inbound data is free either way. Extra VPN tunnels keep internet rates, Transfer Acceleration adds a fee, and other Regions still bill internet rates. Read more: https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
     "reviewStatus": "draft",
@@ -10356,7 +10356,7 @@
     "conceptId": "s3-storage-classes",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "Thousands of devices each write a 4 KB JSON reading straight to an Amazon S3 bucket, about 300 million objects a month. Analysts query the readings with Amazon Athena for 30 days. After that the readings must be kept for 5 years for audits that can wait several days for data. The company is designing the retention for this data.\n\nWhich solution is the MOST cost-effective?",
+    "prompt": "Thousands of devices each write a 4 KB JSON reading straight to an Amazon S3 bucket, about 300 million objects a month. Analysts query the readings with Amazon Athena for 30 days. After that the readings must be kept for 5 years for audits that can wait several days for data. The company is designing how this data is ingested and retained.\n\nWhich solution is the MOST cost-effective?",
     "options": [
       {
         "key": "A",
@@ -10442,25 +10442,25 @@
     "options": [
       {
         "key": "A",
-        "text": "A 3-year Compute Savings Plan sized to the $40-an-hour baseline, with the peak On-Demand"
+        "text": "A 3-year Compute Savings Plan sized to cover only the baseline usage"
       },
       {
         "key": "B",
-        "text": "A 3-year Compute Savings Plan sized to the daily average of about $58 an hour",
-        "explanation": "For 20 hours a day the commitment above $40 goes unused, and the 4 peak hours cannot earn that waste back."
+        "text": "A 3-year Compute Savings Plan sized to cover the average usage across the day",
+        "explanation": "For 20 hours a day the commitment above the baseline goes unused, and the 4 peak hours cannot earn that waste back."
       },
       {
         "key": "C",
-        "text": "A 3-year EC2 Instance Savings Plan sized to cover the $40-an-hour baseline",
+        "text": "A 3-year EC2 Instance Savings Plan sized to cover only the baseline usage",
         "explanation": "It is tied to one instance family in one Region and does not cover Fargate, so the planned changes would leave it unused."
       },
       {
         "key": "D",
-        "text": "A 3-year Compute Savings Plan sized to cover the $150-an-hour peak",
+        "text": "A 3-year Compute Savings Plan sized to cover the usage of the daily peak",
         "explanation": "For 20 hours a day most of the commitment is unused but still billed."
       }
     ],
-    "explanation": "A Savings Plan bills its commitment every hour whether or not usage fills it. Commitment up to the $40 baseline is used every hour. Commitment above it would be used only 4 hours in 24, about 17% of the time, and no Savings Plan discount is deep enough to pay for the 83% of hours it sits idle. A Compute Savings Plan follows changes in family, Region and Fargate, which an EC2 Instance Savings Plan cannot. Read more: https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html",
+    "explanation": "A Savings Plan bills its commitment every hour whether or not usage fills it. Commitment that covers the baseline usage is used every hour, and the peak above it runs On-Demand. Commitment above it would be used only 4 hours in 24, about 17% of the time, and no Savings Plan discount is deep enough to pay for the 83% of hours it sits idle. A Compute Savings Plan follows changes in family, Region and Fargate, which an EC2 Instance Savings Plan cannot. Read more: https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html",
     "reviewStatus": "draft",
@@ -10643,7 +10643,7 @@
     "conceptId": "database-cost",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "An Aurora MySQL cluster has a db.r6g.4xlarge writer and three db.r6g.4xlarge readers behind the reader endpoint. The writer is busy around the clock. The readers serve reports whose load is near zero most of the month and peaks for two days at month-end, when all three are needed. The company wants to cut the readers' cost without slowing month-end reports or changing endpoints.\n\nWhich solution meets these requirements?",
+    "prompt": "An Aurora MySQL cluster has a db.r6g.4xlarge writer and three db.r6g.4xlarge readers behind the reader endpoint. The writer is busy around the clock. The readers serve reports whose load is near zero most of the month and peaks for two days at month-end, when all three are needed. The company wants to cut the readers' cost without slowing month-end reports or changing endpoints.\n\nWhich solution meets these requirements MOST cost-effectively?",
     "options": [
       {
         "key": "A",
@@ -10665,7 +10665,7 @@
         "explanation": "A writer that is busy around the clock costs more on Serverless v2 than as a provisioned instance."
       }
     ],
-    "explanation": "An Aurora cluster can mix a provisioned writer with Aurora Serverless v2 readers behind the same reader endpoint. Serverless v2 readers in promotion tiers 2 to 15 scale with their own load rather than the writer's, so they shrink to their minimum capacity for most of the month and grow for month-end. Reserved Instances still pay for idle readers, one reader cannot carry the peak, and a steady writer is cheaper provisioned. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html",
+    "explanation": "An Aurora cluster can mix a provisioned writer with Aurora Serverless v2 readers behind the same reader endpoint. Serverless v2 readers in promotion tiers 2 to 15 scale with their own load rather than the writer's (new readers default to tier 1, which follows the writer, so they are placed in tier 2 or higher), so they shrink to their minimum capacity for most of the month and grow for month-end. Reserved Instances still pay for idle readers, one reader cannot carry the peak, and a steady writer is cheaper provisioned. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html",
     "reviewStatus": "draft",

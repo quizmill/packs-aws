@@ -1,0 +1,286 @@
+[
+  {
+    "id": "pipeline-design",
+    "title": "CodePipeline: stages, triggers and crossing accounts or Regions",
+    "body": "A pipeline is a series of stages; actions in a stage run in order of runOrder, and actions with the same runOrder run in parallel.\n\n- Triggers: V2 pipelines can filter connection-based sources (GitHub, GitLab, Bitbucket) by branch, tag and file path.\n- Manual approval: an approval action pauses the pipeline and can publish to an SNS topic.\n- Cross-account actions: the artifact bucket needs a customer managed KMS key, and the action assumes a role in the target account.\n- Cross-Region actions: the pipeline needs an artifact bucket in every Region where an action runs.\n- Build once: later stages deploy the artifact that the build stage produced.\n\nRead more: https://docs.aws.amazon.com/codepipeline/latest/userguide/concepts.html",
+    "commonMistakes": [
+      "Leaving the artifact bucket on the default AWS managed key: its key policy cannot be shared with another account.",
+      "Using a disabled stage transition as an approval: it sends no notification and releases every queued change at once."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1"
+    ]
+  },
+  {
+    "id": "codebuild-builds",
+    "title": "CodeBuild: builds, secrets, tests and reports",
+    "body": "CodeBuild runs the commands of a buildspec in a managed container.\n\n- Secrets: declare them under env/secrets-manager or env/parameter-store; the service role needs read access and the values are masked in logs.\n- Pull requests: a webhook with event filters builds each pull request and reports a commit status.\n- Reports: the reports section turns JUnit, Cucumber or NUnit files into test reports, and JaCoCo or Cobertura files into code coverage reports.\n- Private resources: a VPC configuration attaches the build to your subnets. Builds get no public IP address, so internet access needs a NAT gateway.\n- A phase fails when a command exits with a non-zero code.\n\nRead more: https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html",
+    "commonMistakes": [
+      "Putting a build in public subnets and expecting internet access: CodeBuild interfaces have no public IP address.",
+      "Storing a secret as a PLAINTEXT environment variable: it shows in the console and in the CLI output."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1",
+      "task-1.2"
+    ]
+  },
+  {
+    "id": "artifact-repositories",
+    "title": "Artifact repositories and image builds",
+    "body": "Each artifact type has its own home.\n\n- Amazon ECR holds container images. Lifecycle policies expire images by age, count or tag status; tag immutability stops a tag being overwritten; registry replication copies every pushed image to other Regions and accounts.\n- AWS CodeArtifact holds packages (npm, PyPI, Maven and more). Upstream repositories and external connections give one endpoint that caches public packages.\n- Amazon S3 holds build output, with versioning and lifecycle rules.\n- EC2 Image Builder builds, tests and distributes AMIs and container images as a scheduled pipeline, starting from a fresh instance each time.\n\nRead more: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html",
+    "commonMistakes": [
+      "Expecting a pull through cache to hold images that were never pulled: it copies on the first request.",
+      "Maintaining a long-lived template instance for AMIs: it drifts, where an Image Builder pipeline rebuilds from the base image."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "codedeploy-strategies",
+    "title": "Deployment strategies: in-place, blue/green, canary and linear",
+    "body": "- In-place (EC2 and on-premises): the revision is installed on the existing instances in batches. Capacity drops during the deployment, and rollback is a redeployment.\n- Blue/green: a replacement fleet or task set receives the revision, then traffic is rerouted. Keeping the original for a wait period makes rollback a matter of rerouting.\n- Canary and linear (Lambda and ECS): traffic shifts in two steps, or in equal increments.\n- Lifecycle hooks in the AppSpec file run scripts or Lambda functions that can fail a deployment. For ECS, AfterAllowTestTraffic tests the new task set through a test listener before production traffic moves.\n- Alarms attached to a deployment group trigger an automatic rollback.\n- On EC2, the agent downloads the revision with the instance profile's permissions.\n\nRead more: https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-steps.html",
+    "commonMistakes": [
+      "Giving the S3 revision permissions to the CodeDeploy service role only: the agent downloads with the instance profile.",
+      "Testing in AfterAllowTraffic: by then production traffic already reaches the new version."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.2",
+      "task-1.4"
+    ]
+  },
+  {
+    "id": "cfn-change-safety",
+    "title": "Changing CloudFormation stacks safely",
+    "body": "- Change sets preview what an update would add, modify or remove, and whether a modification replaces the resource.\n- Stack policies deny update actions (Update:Modify, Update:Replace, Update:Delete) on chosen resources.\n- DeletionPolicy (Retain or Snapshot) applies when a resource is deleted; UpdateReplacePolicy applies when an update replaces it.\n- Termination protection blocks deletion of the whole stack.\n- Drift detection reports changes made outside CloudFormation. It corrects nothing.\n- A stack in UPDATE_ROLLBACK_FAILED accepts no updates: fix the cause or skip the resource, then continue the update rollback.\n\nRead more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html",
+    "commonMistakes": [
+      "Relying on DeletionPolicy during a replacement: that case is covered by UpdateReplacePolicy.",
+      "Running drift detection to preview an update: it compares live resources with the current template, not the new one."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-5",
+      "task-2.1",
+      "task-5.3"
+    ]
+  },
+  {
+    "id": "multi-account-setup",
+    "title": "Setting up many accounts: StackSets, Control Tower and delegated administrators",
+    "body": "- CloudFormation StackSets deploys one template to many accounts and Regions. With service-managed permissions it targets OUs, and automatic deployment covers accounts that join or leave.\n- AWS Control Tower builds a landing zone on AWS Organizations: a log archive account, an audit account, and controls (preventive SCPs, detective Config rules). Account Factory creates accounts that are enrolled from the start.\n- Delegated administrator: services such as GuardDuty, Security Hub, Firewall Manager and CloudFormation StackSets can be run for the organization from a member account, with new accounts enabled automatically.\n\nRead more: https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html",
+    "commonMistakes": [
+      "Creating accounts directly in Organizations and expecting Control Tower baselines: such accounts must be enrolled.",
+      "Choosing self-managed StackSets permissions in an organization: the roles then have to be created in every account."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.1",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "organizations-scps",
+    "title": "Service control policies",
+    "body": "SCPs set the maximum permissions for the principals of member accounts. They grant nothing by themselves.\n\n- A request needs an Allow from IAM and must be allowed by the SCPs at every level: the root, each OU on the path, and the account.\n- An explicit Deny at any level wins. Deny statements can carry conditions, for example to exempt one role through aws:PrincipalArn.\n- Allow statements cannot name principals or carry conditions.\n- SCPs do not apply to the management account or to service-linked roles.\n- Account administrators cannot change SCPs, which makes them the tool for organization-wide guard rails.\n\nRead more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+    "commonMistakes": [
+      "Adding an Allow at the account when the OU above lacks it: every level must allow the action.",
+      "Expecting an SCP to grant access: an IAM policy must still allow the action."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-6",
+      "task-2.2",
+      "task-6.1"
+    ]
+  },
+  {
+    "id": "ssm-fleet",
+    "title": "Systems Manager for fleets: patching, state, commands and inventory",
+    "body": "Managed nodes run SSM Agent and have an instance profile that lets them talk to Systems Manager.\n\n- Patch Manager: patch baselines with approval rules, applied on a schedule, with compliance reporting.\n- State Manager: an association reapplies a document to targets on a schedule, including nodes that match the target later.\n- Run Command: runs a document once on nodes chosen by tag. Max concurrency and max errors control the rollout.\n- Inventory: collects installed software and other metadata; a resource data sync sends it to S3 for Athena.\n- Automation: runbooks for multi-step tasks, used as remediation for AWS Config rules and as EventBridge targets.\n\nRead more: https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html",
+    "commonMistakes": [
+      "Using Run Command to keep a configuration in place: it runs once, where a State Manager association reapplies.",
+      "Using AWS Config or Inspector to list installed software: Inventory is the feature that collects it."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-5",
+      "task-2.3",
+      "task-5.2"
+    ]
+  },
+  {
+    "id": "ha-multi-az",
+    "title": "High availability across Availability Zones",
+    "body": "Remove every component that exists in one zone only.\n\n- Compute: an Auto Scaling group across zones behind a load balancer. With Elastic Load Balancing health checks turned on, the group replaces instances that the load balancer reports as unhealthy.\n- Database: an RDS Multi-AZ deployment keeps a synchronous standby and fails over behind the same endpoint. A read replica is asynchronous and promoted by hand.\n- Network: a NAT gateway lives in one zone, so use one per zone with a route table per zone.\n- A health check grace period gives new instances time to start before they are judged.\n\nRead more: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html",
+    "commonMistakes": [
+      "Counting a read replica as automatic failover: promotion is manual and the endpoint changes.",
+      "Leaving an Auto Scaling group on EC2 status checks only: a hung application passes them."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.1",
+      "task-3.3"
+    ]
+  },
+  {
+    "id": "multi-region-data",
+    "title": "Data across Regions",
+    "body": "- DynamoDB global tables: a replica in each Region accepts reads and writes; replication is automatic.\n- Aurora global database: one primary Region for writes, storage-level replication to secondary Regions with lag typically under a second, and promotion of a secondary within minutes.\n- RDS cross-Region read replicas: asynchronous, promoted by hand.\n- S3 Cross-Region Replication: copies new objects; Replication Time Control adds a 15-minute target.\n- Route 53 failover or latency records with health checks send users to a healthy Region.\n- Snapshot and backup copies are periodic, so their recovery point is the copy interval.\n\nRead more: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "commonMistakes": [
+      "Treating hourly snapshot copies as meeting a recovery point of a minute.",
+      "Placing a cache such as DAX in another Region to speed up writes: writes still go to the table's Region."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.1"
+    ]
+  },
+  {
+    "id": "scaling",
+    "title": "Scaling compute to demand",
+    "body": "- Target tracking keeps a metric near a target; step and scheduled policies handle known shapes; predictive scaling needs a recurring pattern.\n- Queue-based scaling: scale workers on the backlog per instance of an SQS queue.\n- Warm pools keep pre-initialized instances, usually stopped, for fast scale-out when boot time is long.\n- Lifecycle hooks pause an instance at launch or termination so that a script can finish.\n- ECS: service auto scaling changes the task count; a capacity provider with managed scaling changes the number of instances.\n- Lambda: provisioned concurrency keeps execution environments initialized; reserved concurrency is a cap.\n\nRead more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html",
+    "commonMistakes": [
+      "Using reserved concurrency against cold starts: it limits concurrency and warms nothing.",
+      "Scaling an ECS cluster on instance CPU: tasks can be unplaceable while CPU is idle."
+    ],
+    "tags": [
+      "domain-3",
+      "domain-5",
+      "task-3.2",
+      "task-5.2"
+    ]
+  },
+  {
+    "id": "dr-strategies",
+    "title": "Disaster recovery: RPO, RTO and the four strategies",
+    "body": "The recovery point objective (RPO) is how much data may be lost; the recovery time objective (RTO) is how long recovery may take.\n\n- Backup and restore: backups in another Region. Cheapest; hours.\n- Pilot light: data replicated live, servers switched off until needed. Tens of minutes.\n- Warm standby: a scaled-down copy that is running. Minutes.\n- Multi-site active/active: full capacity in both Regions. Near zero.\n\nAWS Backup centralizes backup plans, cross-Region and cross-account copies, and organization backup policies. Vault Lock in compliance mode makes a vault immutable, even to the root user.\n\nRead more: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "commonMistakes": [
+      "Calling a setup with running servers in the second Region a pilot light: that is a warm standby.",
+      "Choosing Vault Lock governance mode for immutability: users with the right permissions can lift it."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.3"
+    ]
+  },
+  {
+    "id": "cw-logs",
+    "title": "CloudWatch Logs: filters, subscriptions and retention",
+    "body": "- Metric filters turn matching log events into a metric that an alarm can watch.\n- Subscription filters stream log events in near real time to Kinesis Data Streams, Amazon Data Firehose, Lambda or OpenSearch Service.\n- Cross-account: the receiving account creates a Logs destination with an access policy; senders point their subscription filters at it.\n- Logs Insights runs interactive queries over log groups.\n- Retention is set per log group (the default is to keep logs forever); a KMS key can encrypt a log group.\n- Export tasks to S3 are batch jobs and can lag by hours.\n\nRead more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html",
+    "commonMistakes": [
+      "Using export tasks for near real-time delivery: subscriptions are the streaming path.",
+      "Alarming on IncomingLogEvents to count errors: it counts every log line."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.1"
+    ]
+  },
+  {
+    "id": "cw-metrics-alarms",
+    "title": "CloudWatch metrics and alarms",
+    "body": "- EC2 publishes what the hypervisor sees. Memory and disk space come from the CloudWatch agent, which needs an instance role.\n- Metric streams push metrics continuously to Amazon Data Firehose, for S3 or a partner.\n- Anomaly detection alarms compare a metric with a band learned from its history, including daily and weekly patterns.\n- Composite alarms combine alarm states with AND, OR and NOT, and an actions suppressor silences them during planned work.\n- Alarm actions: SNS, Lambda, Auto Scaling, Systems Manager, and EC2 actions such as recover (on StatusCheckFailed_System).\n\nRead more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html",
+    "commonMistakes": [
+      "Expecting detailed monitoring to add memory metrics: it only shortens the period of the existing ones.",
+      "Recovering an instance on the instance status check: recovery is tied to the system status check."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.1",
+      "task-4.2",
+      "task-4.3"
+    ]
+  },
+  {
+    "id": "event-driven-ops",
+    "title": "Event-driven automation: EventBridge, SNS, SQS and Step Functions",
+    "body": "- EventBridge receives events from AWS services (state changes, AWS Health, findings, API calls through CloudTrail) and routes those that match a rule's pattern to targets. An input transformer reshapes the message.\n- Cross-account: a rule in each sender account forwards events to a central event bus whose resource policy allows them.\n- Fan-out: one SNS topic, one SQS queue per consumer, with filter policies and dead-letter queues. Each consumer works at its own pace.\n- Step Functions orchestrates multi-step work with waits, branches, retries and error handling, for up to a year per execution.\n\nRead more: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html",
+    "commonMistakes": [
+      "Letting several consumers share one queue when each needs every message: a message goes to one of them.",
+      "Waiting inside a Lambda function for a long task: a Step Functions Wait state costs nothing while it waits."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-4",
+      "domain-5",
+      "task-2.3",
+      "task-4.3",
+      "task-5.1"
+    ]
+  },
+  {
+    "id": "failure-troubleshooting",
+    "title": "Troubleshooting failed deployments and tasks",
+    "body": "Start from the status reason that the service records.\n\n- ECS: the stopped reason of a task. CannotPullContainerError in a private subnet points to a missing path to ECR: the ecr.api and ecr.dkr interface endpoints, the S3 gateway endpoint, and the CloudWatch Logs endpoint for the awslogs driver.\n- ECS rolling updates: the deployment circuit breaker ends a deployment whose tasks keep failing and can roll back.\n- CodeDeploy: the failed lifecycle event and the agent's logs on the instance.\n- CloudFormation: the first failed event of the stack.\n- CloudWatch Synthetics canaries test a user flow on a schedule, so failures show without real traffic.\n\nRead more: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/troubleshooting.html",
+    "commonMistakes": [
+      "Creating the ECS interface endpoints to fix an image pull on Fargate: pulls use the ECR and S3 endpoints.",
+      "Relying on real-user monitoring at night: with no visitors it reports nothing."
+    ],
+    "tags": [
+      "domain-5",
+      "task-5.3"
+    ]
+  },
+  {
+    "id": "iam-scale",
+    "title": "Identity and access at scale",
+    "body": "- Roles over users: workloads get temporary credentials from a role (instance profile, task role, execution role).\n- Workforce access: IAM Identity Center connects an identity provider to all accounts through permission sets.\n- Permissions boundaries cap what a role can do; requiring one on iam:CreateRole lets teams create roles safely.\n- Attribute-based access control: compare aws:PrincipalTag with aws:ResourceTag in one policy, so that access follows tags.\n- Effective permissions are the intersection of identity policies, boundaries, session policies and SCPs, plus resource policies where they apply.\n\nRead more: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+    "commonMistakes": [
+      "Rotating IAM user access keys on instances when a role would remove the keys altogether.",
+      "Thinking a permissions boundary grants permissions: it only limits them."
+    ],
+    "tags": [
+      "domain-6",
+      "task-6.1"
+    ]
+  },
+  {
+    "id": "secrets-kms",
+    "title": "Secrets, keys and encryption",
+    "body": "- Secrets Manager stores credentials and rotates them on a schedule with a rotation function; applications read the secret at run time.\n- Parameter Store holds configuration and SecureString values, without built-in rotation.\n- KMS: AWS managed keys cannot be shared across accounts. A customer managed key is shared through its key policy, plus IAM policies or grants in the other account.\n- Grants give a principal, such as a service-linked role, use of a key without a policy edit.\n- In transit: a bucket policy that denies requests when aws:SecureTransport is false enforces TLS.\n\nRead more: https://docs.aws.amazon.com/kms/latest/developerguide/overview.html",
+    "commonMistakes": [
+      "Expecting a Parameter Store expiration policy to rotate a database password.",
+      "Editing the instance role when an Auto Scaling group cannot use a cross-account key: its service-linked role needs a grant."
+    ],
+    "tags": [
+      "domain-6",
+      "task-6.1",
+      "task-6.2"
+    ]
+  },
+  {
+    "id": "security-services",
+    "title": "Detection and remediation services",
+    "body": "- Amazon GuardDuty: threat detection from logs and runtime activity; findings go to EventBridge.\n- Amazon Inspector: software vulnerabilities in EC2 instances, container images and Lambda functions.\n- Amazon Macie: sensitive data in S3.\n- IAM Access Analyzer: resources that can be accessed from outside a zone of trust.\n- AWS Config: records configuration, evaluates rules, and remediates through Systems Manager Automation runbooks.\n- AWS Security Hub: collects findings in one format across accounts and Regions.\n- AWS Firewall Manager: enforces WAF, Shield and security group policies across an organization.\n- Amazon Detective: investigation of findings.\n\nRead more: https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html",
+    "commonMistakes": [
+      "Terminating a compromised instance first: isolate it and snapshot its volumes to keep the evidence.",
+      "Expecting GuardDuty or Macie to fix what they find: they report, and automation acts on the finding."
+    ],
+    "tags": [
+      "domain-4",
+      "domain-5",
+      "domain-6",
+      "task-4.3",
+      "task-5.2",
+      "task-6.2",
+      "task-6.3"
+    ]
+  },
+  {
+    "id": "cloudtrail-audit",
+    "title": "CloudTrail auditing",
+    "body": "- CloudTrail records API activity: management events by default, data events and Insights events when enabled.\n- An organization trail logs every account, including new ones, and member accounts cannot change it.\n- Log file integrity validation shows whether delivered files were altered.\n- Delivery to S3 takes minutes. For alerts within moments, match the event in EventBridge, or send the trail to CloudWatch Logs and use a metric filter.\n- Console sign-ins appear as events with the detail type AWS Console Sign In via CloudTrail.\n- AWS Config answers what a resource looked like; CloudTrail answers who called which API.\n\nRead more: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "commonMistakes": [
+      "Creating a trail per account when an organization trail covers them and cannot be stopped by members.",
+      "Using a daily Athena query for an alert that is needed within minutes."
+    ],
+    "tags": [
+      "domain-6",
+      "task-6.3"
+    ]
+  }
+]
