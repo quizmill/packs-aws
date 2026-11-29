@@ -3,8 +3,9 @@
 ## Original questions
 
 Every question in this pack has `source: "original"` (ids
-`aws-soa-<tier>-d<domain>-<n>`). They were written for this pack and are
-not derived from any community question bank, from AWS's official practice
+`aws-soa-<tier>-d<domain>-<n>`). The 30 questions here are a sample,
+copied verbatim and by id from the pack's full bank. They were written for
+this pack and are not derived from any community question bank, from AWS's official practice
 questions or Official Pretest, or from any third-party practice exam or
 "dump". Each one is grounded in the public AWS documentation page named in
 its `sourceRef`; the AWS docs are cited, not reproduced. The concept cards

@@ -3,9 +3,20 @@
 Practice for the **AWS Certified CloudOps Engineer – Associate (SOA-C03)**
 exam (65 questions, 130 min, pass 720/1000, scaled). This is the exam that
 was called **SysOps Administrator – Associate** until SOA-C03 renamed it.
-The pack holds **50 original exam-style questions** across the five exam
-domains, in the blueprint's mix, spread over the Easy, Hard and Very hard
-tiers, with 17 concept cards.
+This pack is a **30-question sample** of the full 50-question bank:
+monitoring and remediation, reliability and business continuity,
+deployment and automation, security and compliance, and networking and
+content delivery, across the Easy, Hard and Very hard tiers, with the
+concept cards the questions link to.
+
+Live at <https://aws-soa.quizmill.dev>.
+
+The sample and the full bank are **one pack with one id**, `aws-soa`. The
+app's upgrade card (on Home, and in Settings → Packs) links to the full
+bank, and a licence key entered under **Packs → Have a licence key?**
+unlocks it **in place**: the 30 questions become the 50, under the same
+pack and the same question ids, so every answer given in the sample
+carries over.
 
 > **Unofficial.** Not affiliated with or endorsed by AWS. This is community
 > study material — every question is `reviewStatus: "draft"`; cross-check
@@ -13,29 +24,34 @@ tiers, with 17 concept cards.
 
 ## Where the questions come from
 
-Every question was **written for this pack** (`source: "original"`, ids
-`aws-soa-<tier>-d<domain>-<n>`) from the public AWS documentation and the
-official exam guide. None is imported or adapted from a community bank,
-AWS's official practice questions, or any exam dump. Each question's
+Every question is **original** (`source: "original"`), written for the full
+bank from the public AWS documentation and the official exam guide — no
+community banks, official practice questions or dumps. Each one's
 `sourceRef` is the AWS doc page it rests on, and its explanation ends with
-the same link. See [`NOTICE.md`](NOTICE.md).
+a "Read more" link to it. Every distractor carries a one-line note saying
+why it is wrong, shown under it once the answer is checked. See
+[`NOTICE.md`](NOTICE.md).
 
 The questions follow the exam's form: an operations situation with its
 constraints ("LEAST operational overhead", "LOWEST cost"), four options
-with one best answer, or five options for "Select TWO" (3 of the 50). Many
-are troubleshooting questions: a metric, a log record or a resource state
-is given and the learner picks the change that fixes it. Every wrong option
-is a real AWS feature misapplied or a near-miss that fails one constraint,
-and carries a one-sentence note saying why it fails, shown once the answer
-is checked.
+with one best answer, or five options for "Select TWO". Many are
+troubleshooting questions: a metric, a log record or a resource state is
+given and the learner picks the change that fixes it.
+
+The 30 here are copied **verbatim, by id**, from the full bank, with the
+concept cards in `concepts.json` they link to by `conceptId`; the app shows
+a question's card after a wrong answer. Ids are the full bank's own
+(`aws-soa-<tier>-d<domain>-<n>`), so every id in the sample exists in the
+full bank.
 
 ## Categories & tiers
 
-Categories are the **official exam domains**, with the exam guide's weights
-as category `weight`s, so the app's readiness estimate is weighted like the
-real exam. The bank follows the same mix:
+The categories are the exam guide's five content domains, with its
+weights, so the app's readiness estimate is weighted like the real exam.
+The sample is drawn from every domain, roughly in proportion to those
+weights, and from every tier; the full bank follows the blueprint mix:
 
-| Domain | Weight | Questions (Easy / Hard / Very hard) |
+| Domain | Weight | Full bank (Easy / Hard / Very hard) |
 | --- | ---: | --- |
 | 1 · Monitoring, Logging, Analysis, Remediation, and Performance Optimization | 22% | 11 (4 / 4 / 3) |
 | 2 · Reliability and Business Continuity | 22% | 11 (4 / 4 / 3) |
@@ -45,40 +61,49 @@ real exam. The bank follows the same mix:
 | **Total** | | **50 (19 / 18 / 13)** |
 
 Each question is tagged with the guide's task statement (`task-1.1` …
-`task-5.3`), and **all 13 task statements have at least three questions**.
+`task-5.3`); the full bank has at least three questions on each of the 13.
 
-`concepts.json` holds 17 short concept cards for the ideas the questions
-keep returning to: the CloudWatch agent and metric filters, alarm actions
-and composite alarms, EventBridge targets, the Systems Manager tools, EBS
-volume types, Auto Scaling policies and timers, Route 53 routing and
-health, RDS availability and recovery, AWS Backup and S3 Versioning, DR
-strategies, CloudFormation stack operations, SCPs, KMS, NAT gateways and
-VPC endpoints, Route 53 Resolver, security groups against network ACLs,
-and CloudFront cache keys. 33 of the 50 questions link one by `conceptId`,
-and the app shows it after a wrong answer.
+The sample is generated from the full bank: `pack.json`, `questions.json`,
+`concepts.json` and `scenarios.json` here are written by CI and never edited
+by hand (see `.derived.json`). A fix to one of these 30 is made in the full
+bank and arrives here on merge; new questions go to the full bank only.
+Report a problem with a question as an issue on this repo.
+
+## Quality bar
+
+The whole bank, these 30 included, passes the quizmill quality gate
+(`quizmill/admin` evals, judged on `claude-fable-5-1`, rubric v1): every
+question is solved blind and its key confirmed, the options are judged on
+their own for giveaways, and each item is reviewed against the item-writing
+rubric. Result over all 50 questions: 0 fatal, 0 major, 0 keys not
+confirmed, 0 solve disagreements, 0 minor flaws (ceiling 10%), and lint
+clean of errors.
 
 ## Known limitations
 
-- **A first bank.** 50 questions cover every task statement, but not every
-  skill the guide lists under them (Trusted Advisor checks, data
+- **A first bank.** The full bank covers every task statement, but not
+  every skill the guide lists under them (Trusted Advisor checks, data
   classification, hybrid connectivity, shared file storage and container
   image builds have no question yet), and none is on the services the
   guide added in 2026 (AWS DevOps Agent, Kiro, AWS Security Agent,
   Amazon S3 Files).
 - **Short timed exam.** The app's timed exam deals from the Very hard
-  tier, which has 13 questions, so it runs 13 questions at the real exam's
-  pace (26 minutes) instead of 65 in 130.
-- **Draft.** No human review yet. An automated blind solve (answering
-  without the keys) agreed with all 50 keys; the six stems and options it
-  flagged as loose were tightened. Every `sourceRef` returned 200 on
-  2026-11-29.
+  tier, so it runs that tier's handful of questions at the real exam's
+  pace instead of 65 questions in 130 minutes.
+- **Draft.** No human review yet.
 
 ## Use it
 
+Open <https://aws-soa.quizmill.dev>, or add it to any quizmill app from
+the pack library (it is listed in the quizmill pack registry as
+`aws-soa`). From the command line:
+
 ```
-npx quizmill run aws-soa        # from a checkout of quizmill/packs-aws; http://localhost:3000
-npx quizmill validate aws-soa   # schema + cross-reference checks
+npx quizmill run ./aws-soa   # from a checkout of quizmill/packs-aws; http://localhost:3000
+npx quizmill validate ./aws-soa   # schema + cross-reference checks
 ```
 
-Issues and pull requests are welcome; [`CLAUDE.md`](CLAUDE.md) has the
-authoring rules.
+`.github/workflows/deploy.yml` builds the pack onto the quizmill engine and
+publishes it to Cloudflare Pages (project `aws-soa`, custom domain
+`aws-soa.quizmill.dev`) on every push to `main` and daily.
+`.github/workflows/ci.yml` validates every PR.
