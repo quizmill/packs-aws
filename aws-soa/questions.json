@@ -353,7 +353,7 @@
     "categoryKey": "monitoring",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "Field offices on four continents upload 50 GB video files over the internet to one Amazon S3 bucket in us-east-1. Uploads are slow from the distant offices, and a dropped connection forces the whole file to be sent again.\n\nWhich TWO changes address these problems? (Select TWO.)",
+    "prompt": "Field offices on four continents upload 4 GB video files over the internet to one Amazon S3 bucket in us-east-1. Uploads are slow from the distant offices, and a dropped connection forces the whole file to be sent again.\n\nWhich TWO changes address these problems? (Select TWO.)",
     "options": [
       {
         "key": "A",
@@ -366,8 +366,8 @@
       },
       {
         "key": "C",
-        "text": "Add a lifecycle rule that moves the bucket's objects to S3 Intelligent-Tiering",
-        "explanation": "A storage class changes what stored objects cost, not how fast they are uploaded."
+        "text": "Spread the uploaded objects across more key prefixes to raise the request rate",
+        "explanation": "More prefixes raise how many requests per second the bucket accepts; these uploads are held back by the network path and by restarting, not by request rate."
       },
       {
         "key": "D",
@@ -375,11 +375,11 @@
       },
       {
         "key": "E",
-        "text": "Enable S3 Versioning on the bucket so that an interrupted upload keeps its progress",
-        "explanation": "Versioning keeps earlier versions of completed objects; an upload that never finished is not a version."
+        "text": "Create a gateway VPC endpoint for Amazon S3 and send the uploads through it",
+        "explanation": "A gateway endpoint serves traffic that starts inside the VPC; offices that upload over the internet cannot route through it."
       }
     ],
-    "explanation": "Transfer Acceleration sends the upload to the nearest CloudFront edge location and carries it to the bucket over the AWS network, which helps most over long distances. Multipart upload splits the file into parts that upload in parallel and are retried individually, so a dropped connection costs one part instead of 50 GB. Replication, storage classes and versioning act on objects that are already stored. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+    "explanation": "Transfer Acceleration sends the upload to the nearest CloudFront edge location and carries it to the bucket over the AWS network, which helps most over long distances. Multipart upload splits the file into parts that upload in parallel and are retried individually, so a dropped connection costs one part instead of the whole file. Replication acts on objects that are already stored, more key prefixes raise the request rate rather than the speed of one transfer, and a gateway endpoint is reachable only from inside the VPC. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
     "reviewStatus": "draft",
@@ -532,11 +532,11 @@
       },
       {
         "key": "D",
-        "text": "Put DynamoDB Accelerator (DAX) in front of the DB instance as a read cache",
-        "explanation": "DAX is a cache for Amazon DynamoDB tables; it does not work with RDS."
+        "text": "Change the DB instance to a larger instance class that has more vCPUs",
+        "explanation": "A larger instance class gives the same queries more CPU; every read still reaches the database, so the read load is unchanged."
       }
     ],
-    "explanation": "When the same queries repeat and the data rarely changes, an in-memory cache answers most reads without touching the database: the application looks in ElastiCache first and queries the database only on a miss. A Multi-AZ standby serves no reads, faster storage does not remove the queries, and DAX belongs to DynamoDB. Read more: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+    "explanation": "When the same queries repeat and the data rarely changes, an in-memory cache answers most reads without touching the database: the application looks in ElastiCache first and queries the database only on a miss. A Multi-AZ standby serves no reads, and faster storage or a larger instance class adds capacity without removing a single query. Read more: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
     "reviewStatus": "draft",
@@ -707,7 +707,7 @@
     "conceptId": "backup-and-versioning",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A company must back up its Amazon EBS volumes, Amazon RDS DB instances, Amazon DynamoDB tables and Amazon EFS file systems every day, keep the backups for 35 days, and manage all of it in one place. Resources tagged backup=daily must be picked up automatically.\n\nWhich solution meets these requirements?",
+    "prompt": "A company must back up its Amazon EBS volumes, Amazon RDS DB instances, Amazon DynamoDB tables and Amazon EFS file systems every day, keep the backups for 35 days, and manage all of it in one place. Resources tagged backup=daily must be picked up automatically.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
     "options": [
       {
         "key": "A",
@@ -1005,11 +1005,11 @@
       },
       {
         "key": "D",
-        "text": "An AWS RAM resource share that shares the management account's stack with the OU",
-        "explanation": "AWS RAM shares certain resource types such as subnets; a CloudFormation stack is not one of them."
+        "text": "A stack set with service-managed permissions that targets the OU, with automatic deployment disabled",
+        "explanation": "With automatic deployment disabled, an account that joins the OU later gets no stack instances until someone adds them to the stack set."
       }
     ],
-    "explanation": "A stack set deploys one template as stack instances across accounts and Regions. With service-managed permissions it uses the organization's trusted access, so no roles have to be created in member accounts, and with automatic deployment enabled it creates stack instances in accounts that join the target OU and removes them from accounts that leave. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
+    "explanation": "A stack set deploys one template as stack instances across accounts and Regions. With service-managed permissions it uses the organization's trusted access, so no roles have to be created in member accounts, and with automatic deployment enabled it creates stack instances in accounts that join the target OU and removes them from accounts that leave. With that setting disabled, the same stack set reaches only the accounts that were in the OU when it was deployed. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
     "reviewStatus": "draft",
@@ -1102,7 +1102,7 @@
     "conceptId": "ec2-auto-scaling",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "The launch template of an Amazon EC2 Auto Scaling group has a new version with a patched AMI. All 40 running instances must be replaced by instances from the new version this afternoon, while at least 90% of the group's capacity stays in service.\n\nWhich approach does this with the LEAST effort?",
+    "prompt": "An Amazon EC2 Auto Scaling group is configured with the $Latest version of its launch template, and an engineer has just created a new template version with a patched AMI. All 40 running instances must be replaced by instances from the new version this afternoon, while at least 90% of the group's capacity stays in service.\n\nWhich approach does this with the LEAST effort?",
     "options": [
       {
         "key": "A",
@@ -1120,11 +1120,11 @@
       },
       {
         "key": "D",
-        "text": "Use two scheduled actions that set the desired capacity to 0 and then back to 40",
-        "explanation": "With a desired capacity of 0 the group terminates every instance at once."
+        "text": "Terminate the instances four at a time and wait for the group to launch replacements",
+        "explanation": "This keeps 90% of the capacity in service, but ten rounds of terminating and waiting by hand is the work an instance refresh does for the group."
       }
     ],
-    "explanation": "An instance refresh replaces the instances in a group in batches with ones launched from the group's current launch template, and keeps the share of capacity given as the minimum healthy percentage in service while it does so. Changing the template alone affects only future launches. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-overview.html",
+    "explanation": "An instance refresh replaces the instances in a group in batches with ones launched from the group's current launch template, and keeps the share of capacity given as the minimum healthy percentage in service while it does so. Changing the template alone affects only future launches, and terminating instances in small batches by hand reaches the same result with far more effort. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-overview.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-overview.html",
     "reviewStatus": "draft",
@@ -1572,12 +1572,12 @@
       },
       {
         "key": "B",
-        "text": "Rotate the role's access keys in the IAM console",
-        "explanation": "A role has no long-term access keys to rotate; it issues temporary credentials."
+        "text": "Edit the role's trust policy to remove the Amazon EC2 service principal",
+        "explanation": "The trust policy decides who can assume the role from now on; credentials that were already issued keep working until they expire."
       },
       {
         "key": "C",
-        "text": "Revoke the role's active sessions so that credentials issued before now are denied"
+        "text": "Revoke the role's active sessions from the role's page in the IAM console"
       },
       {
         "key": "D",
