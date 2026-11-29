@@ -10,7 +10,6 @@ learning pack, deployed as its own installable practice app.
 | [`aws-saa`](aws-saa) | Solutions Architect – Associate (SAA-C03) | [aws-saa.quizmill.dev](https://aws-saa.quizmill.dev) | free bank |
 | [`aws-aif`](aws-aif) | AI Practitioner (AIF-C01) | [aws-aif.quizmill.dev](https://aws-aif.quizmill.dev) | 30-question sample of the full bank |
 | [`aws-arch-pro`](aws-arch-pro) | Solutions Architect – Professional (SAP-C02) | [aws-arch-pro.quizmill.dev](https://aws-arch-pro.quizmill.dev) | free bank |
-| [`aws-dea`](aws-dea) | Data Engineer – Associate (DEA-C01) | [aws-dea.quizmill.dev](https://aws-dea.quizmill.dev) | 30-question sample of the full bank |
 
 These packs are unofficial and not affiliated with or endorsed by AWS. Each
 pack carries its own `README.md`, and its own `LICENSE` and `NOTICE.md`
@@ -28,7 +27,7 @@ npx quizmill validate aws-saa   # schema + cross-reference checks
 
 - **Free banks** (`aws-saa`, `aws-arch-pro`) are edited here.
   Issues and pull requests are welcome.
-- **Samples** (`aws-clf`, `aws-genai`, `aws-aif`, `aws-dea`) are generated. Their `pack.json`,
+- **Samples** (`aws-clf`, `aws-genai`, `aws-aif`) are generated. Their `pack.json`,
   `questions.json`, `concepts.json` and `scenarios.json` are written by CI
   from the paid bank, so a pull request that changes them fails CI. Each
   has a `.derived.json` naming the generated files. Report a problem with a
