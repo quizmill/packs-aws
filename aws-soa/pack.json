@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "id": "aws-soa",
+  "title": "AWS CloudOps Engineer Associate",
+  "description": "Practice for the AWS Certified CloudOps Engineer - Associate (SOA-C03) exam, formerly SysOps Administrator - monitoring, reliability, deployment, security and networking.",
+  "homeSubtitle": "Grind toward SOA-C03.",
+  "themeColor": "#ff9900",
+  "categories": [
+    {
+      "key": "monitoring",
+      "label": "Monitoring, Logging, Analysis, Remediation, and Performance Optimization",
+      "shortLabel": "Monitoring",
+      "icon": "📈",
+      "weight": 0.22
+    },
+    {
+      "key": "reliability",
+      "label": "Reliability and Business Continuity",
+      "shortLabel": "Reliability",
+      "icon": "🛟",
+      "weight": 0.22
+    },
+    {
+      "key": "deployment",
+      "label": "Deployment, Provisioning, and Automation",
+      "shortLabel": "Deployment",
+      "icon": "🚀",
+      "weight": 0.22
+    },
+    {
+      "key": "security",
+      "label": "Security and Compliance",
+      "shortLabel": "Security",
+      "icon": "🔐",
+      "weight": 0.16
+    },
+    {
+      "key": "networking",
+      "label": "Networking and Content Delivery",
+      "shortLabel": "Networking",
+      "icon": "🌐",
+      "weight": 0.18
+    }
+  ],
+  "levelsLabel": "Tier",
+  "levels": [
+    {
+      "key": "easy",
+      "label": "Easy"
+    },
+    {
+      "key": "hard",
+      "label": "Hard"
+    },
+    {
+      "key": "veryhard",
+      "label": "Very hard"
+    }
+  ],
+  "exam": {
+    "label": "SOA-C03 exam",
+    "passPct": 72,
+    "scaled": true,
+    "questionCount": 65,
+    "durationMinutes": 130
+  },
+  "games": {},
+  "sources": [
+    {
+      "label": "Original",
+      "name": "quizmill exam-style scenarios",
+      "blurb": "Scenario questions written for this pack in the official exam's style, each grounded in the public AWS documentation page named in its sourceRef.",
+      "url": "https://github.com/quizmill/packs-aws/tree/main/aws-soa"
+    },
+    {
+      "label": "AWS",
+      "name": "SOA-C03 exam guide",
+      "blurb": "Domains, weights and task statements follow the official AWS Certified CloudOps Engineer - Associate (SOA-C03) exam guide.",
+      "url": "https://docs.aws.amazon.com/aws-certification/latest/sysops-administrator-associate-03/sysops-administrator-associate-03.html"
+    }
+  ],
+  "upgrade": {
+    "title": "Get the full bank — 50 questions",
+    "url": "https://admin.quizmill.dev/v1/buy/aws-soa",
+    "price": "$3",
+    "blurb": "This app is a 30-question sample. The full bank has all 50 questions across the same five exam domains and three tiers, unlocks in place with a licence key under Packs → Have a licence key?, and gets new questions as updates.",
+    "packId": "aws-soa",
+    "unlockUrl": "https://sync.quizmill.dev"
+  }
+}
