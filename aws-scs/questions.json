@@ -1,0 +1,1193 @@
+[
+  {
+    "id": "aws-scs-easy-d1-1",
+    "categoryKey": "detection",
+    "conceptId": "guardduty",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company runs 40 accounts in AWS Organizations and adds new ones each month. The security team wants threat detection in every account, including future ones, with findings visible in its security tooling account and no per-account setup.\n\nWhat should the team do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable GuardDuty in the security account and invite each member account by its account ID",
+        "explanation": "Invitations link existing accounts one at a time; a new account stays uncovered until someone invites it and the invitation is accepted."
+      },
+      {
+        "key": "B",
+        "text": "Make the security account the GuardDuty delegated administrator with auto-enable turned on"
+      },
+      {
+        "key": "C",
+        "text": "Deploy a CloudFormation StackSet that creates a GuardDuty detector in each account and Region",
+        "explanation": "Standalone detectors keep their findings in each account; nothing associates them with the security account."
+      },
+      {
+        "key": "D",
+        "text": "Turn on cross-Region aggregation in Security Hub CSPM from the security account",
+        "explanation": "Aggregation collects findings that already exist; it does nothing to enable GuardDuty in the member accounts."
+      }
+    ],
+    "explanation": "With Organizations, the management account designates a GuardDuty delegated administrator. That account can auto-enable GuardDuty for existing and new member accounts, and their findings appear in the administrator account. Invitations and StackSet detectors leave gaps for new accounts or keep findings local, and Security Hub CSPM aggregation depends on GuardDuty already running. Read more: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-scs-hard-d1-3",
+    "categoryKey": "detection",
+    "conceptId": "security-findings",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A GuardDuty delegated administrator account receives findings for every member account. The on-call engineer must get a message for findings of high or critical severity and for nothing else.\n\nWhich design does this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An EventBridge rule that matches GuardDuty findings with severity 7 or above and targets an SNS topic"
+      },
+      {
+        "key": "B",
+        "text": "A GuardDuty export of findings to an S3 bucket with an S3 event notification that targets an SNS topic",
+        "explanation": "S3 event notifications fire for each exported object and have no way to filter on the severity inside it."
+      },
+      {
+        "key": "C",
+        "text": "A CloudWatch Logs metric filter on the organization trail's log group with an alarm that targets an SNS topic",
+        "explanation": "CloudTrail records API calls, so GuardDuty findings never reach the trail's log group for a filter to match."
+      },
+      {
+        "key": "D",
+        "text": "An EventBridge rule in each member account that matches every GuardDuty finding and targets an SNS topic",
+        "explanation": "With no severity filter the engineer would also get a message for every low and medium finding."
+      }
+    ],
+    "explanation": "GuardDuty sends each finding to EventBridge, and the administrator account receives the events for its member accounts. An event pattern with a numeric match on detail.severity (7 or above covers high and critical) limits the rule to the findings that matter, and SNS delivers the message. S3 notifications cannot filter on content, CloudTrail holds API activity instead of findings, and a rule that matches every finding sends the low and medium ones too. Read more: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-easy-d1-6",
+    "categoryKey": "detection",
+    "conceptId": "cloudtrail",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company with 30 accounts in AWS Organizations must log API activity from every account to one S3 bucket. Member accounts must be unable to stop the logging, and auditors must be able to prove that delivered log files were left unmodified.\n\nWhich TWO actions meet these requirements? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an organization trail that delivers to a bucket in the log archive account"
+      },
+      {
+        "key": "B",
+        "text": "Create a multi-Region trail in each member account that delivers to the central bucket",
+        "explanation": "A trail created in a member account belongs to that account, so its administrators can stop or delete it."
+      },
+      {
+        "key": "C",
+        "text": "Enable CloudTrail Insights on the trail",
+        "explanation": "Insights flags unusual API call rates and error rates; it provides no evidence about the integrity of log files."
+      },
+      {
+        "key": "D",
+        "text": "Enable log file validation on the trail"
+      },
+      {
+        "key": "E",
+        "text": "Send the trail's events to a CloudWatch Logs log group in the log archive account",
+        "explanation": "A copy in CloudWatch Logs helps with searches and alarms; it has no signed digest that proves files are intact."
+      }
+    ],
+    "explanation": "An organization trail is created from the management or delegated administrator account and logs every member account; members can see it but cannot change or stop it. Log file validation writes signed digest files so that a modified, deleted or forged log file can be detected. Per-account trails can be stopped by their owners, Insights is anomaly detection, and a CloudWatch Logs copy carries no integrity proof. Read more: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKeys": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "id": "aws-scs-hard-d1-8",
+    "categoryKey": "detection",
+    "conceptId": "network-logs",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A security team suspects that malware on EC2 instances is sending data out through DNS lookups for long, random subdomains. The instances use the VPC's default DNS resolver.\n\nWhich log source shows the domain names that each instance looked up?",
+    "options": [
+      {
+        "key": "A",
+        "text": "VPC Flow Logs for the instance subnets",
+        "explanation": "Flow logs hold addresses, ports and byte counts with no domain names, and they skip traffic to the Amazon DNS server."
+      },
+      {
+        "key": "B",
+        "text": "Query logging on the company's Route 53 public hosted zone",
+        "explanation": "Hosted zone query logs show lookups that the internet makes for the company's own domain, which says nothing about instance lookups."
+      },
+      {
+        "key": "C",
+        "text": "Transit gateway flow logs for the VPC attachment",
+        "explanation": "Transit gateway flow logs record IP flows between attachments and contain no DNS query names."
+      },
+      {
+        "key": "D",
+        "text": "Route 53 Resolver query logging for the VPC"
+      }
+    ],
+    "explanation": "Route 53 Resolver query logging records the DNS queries that originate in a VPC, with the query name, type, response and the source instance. VPC Flow Logs and transit gateway flow logs work at the IP level and do not capture traffic to the Amazon DNS server, and public hosted zone query logging covers queries for the company's own zone. Read more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-veryhard-d1-12",
+    "categoryKey": "detection",
+    "conceptId": "guardduty",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A GuardDuty delegated administrator account has an EventBridge rule in us-east-1 that sends findings to an SNS topic. Notifications arrive for findings in us-east-1. Findings that GuardDuty generates in eu-west-1 show up in the administrator's GuardDuty console in eu-west-1 but produce no notification.\n\nWhat should the team change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add a statement to the SNS topic policy that lets EventBridge publish from the member accounts",
+        "explanation": "Member findings are delivered through the administrator account, and the topic already accepts the us-east-1 rule's messages."
+      },
+      {
+        "key": "B",
+        "text": "Add a rule in eu-west-1 that forwards GuardDuty finding events to the us-east-1 event bus"
+      },
+      {
+        "key": "C",
+        "text": "Set the GuardDuty finding publishing frequency in eu-west-1 to 15 minutes",
+        "explanation": "The frequency applies to updates of existing findings; new findings are published within minutes regardless."
+      },
+      {
+        "key": "D",
+        "text": "Turn on GuardDuty auto-enable for the organization again from us-east-1",
+        "explanation": "Auto-enable controls which accounts have GuardDuty; the eu-west-1 findings are already being generated."
+      }
+    ],
+    "explanation": "GuardDuty is a regional service and publishes each finding to EventBridge in the Region where it was generated. A rule in us-east-1 never sees eu-west-1 events. The administrator account needs a rule in every Region where GuardDuty runs, and a rule can forward events to an event bus in another Region so one topic handles them. Topic policies, publishing frequency and auto-enable do not move events between Regions. Read more: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-scs-easy-d2-1",
+    "categoryKey": "incident-response",
+    "conceptId": "ir-readiness",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A security team is writing its incident response plan for an organization with 50 accounts. Responders must be able to investigate in any account within minutes of an alert, without waiting for the account's owner.\n\nHow should the team prepare?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Store each account's root user password and MFA device in a sealed vault for the responders",
+        "explanation": "Root credentials give unrestricted access, are hard to attribute to a person and should be kept for the few root-only tasks."
+      },
+      {
+        "key": "B",
+        "text": "Have responders ask the account owner for a permission set assignment when an incident starts",
+        "explanation": "Access that is granted during the incident depends on the owner being reachable, which is the delay the plan must remove."
+      },
+      {
+        "key": "C",
+        "text": "Keep an IAM user with access keys for each account in the security account's Secrets Manager",
+        "explanation": "This leaves 50 sets of long-term keys to protect and rotate, where a role would give temporary credentials."
+      },
+      {
+        "key": "D",
+        "text": "Deploy a responder role to every account in advance, assumable from the security account"
+      }
+    ],
+    "explanation": "Preparation means provisioning access before it is needed. A responder role deployed to every account (for example with StackSets) and assumable from the security account gives temporary, logged, MFA-protected access within minutes. Root credentials are for root-only tasks, on-demand assignments add delay, and stored IAM user keys are long-term credentials. Read more: https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_incident_response_pre_provision_access.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_incident_response_pre_provision_access.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-veryhard-d2-3",
+    "categoryKey": "incident-response",
+    "conceptId": "containment-forensics",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "When GuardDuty raises a high-severity finding for an EC2 instance, the security team wants the instance cut off from the network within minutes, with its disks and memory preserved for forensic analysis and no person involved.\n\nWhich automation meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An EventBridge rule that invokes a Lambda function to terminate the instance and launch a clean replacement from its AMI",
+        "explanation": "Termination removes the threat but also destroys the memory and, by default, the root volume the analysts need."
+      },
+      {
+        "key": "B",
+        "text": "A Security Hub CSPM automation rule that raises the finding to critical and sets its workflow status",
+        "explanation": "Automation rules update fields on a finding; they take no action on the instance itself."
+      },
+      {
+        "key": "C",
+        "text": "An EventBridge rule that invokes a Lambda function to stop the instance and detach its volumes",
+        "explanation": "Stopping the instance clears its memory, which loses the volatile evidence the team asked to keep."
+      },
+      {
+        "key": "D",
+        "text": "An EventBridge rule that starts an Automation runbook to swap in an isolation security group and snapshot the volumes"
+      }
+    ],
+    "explanation": "GuardDuty findings arrive in EventBridge, so a rule can start an automated response. Replacing the instance's security groups with one that allows no traffic contains it while it keeps running, so memory stays intact, and EBS snapshots preserve the disks. Terminating or stopping the instance destroys volatile evidence, and Security Hub CSPM automation rules only edit findings. Read more: https://docs.aws.amazon.com/guardduty/latest/ug/compromised-ec2.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/guardduty/latest/ug/compromised-ec2.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-easy-d2-7",
+    "categoryKey": "incident-response",
+    "conceptId": "compromised-credentials",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A developer accidentally commits an IAM user's access key to a public code repository. The key is used by a production batch job.\n\nWhat should the security team do FIRST to contain the exposure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Deactivate the exposed access key and issue a new one to the job"
+      },
+      {
+        "key": "B",
+        "text": "Enable an MFA device for the IAM user's console sign-in",
+        "explanation": "MFA at console sign-in does not stop API calls signed with the access key."
+      },
+      {
+        "key": "C",
+        "text": "Review CloudTrail for API calls made with the exposed access key",
+        "explanation": "The review matters for scoping the incident, but while it runs the exposed key still works."
+      },
+      {
+        "key": "D",
+        "text": "Turn on Amazon GuardDuty to watch for unusual use of the key",
+        "explanation": "GuardDuty would detect misuse; it does nothing to stop the key from working."
+      }
+    ],
+    "explanation": "Containment comes first: an access key that is deactivated (and later deleted) is rejected at once, and the batch job continues with a new key. After that the team reviews CloudTrail for what the exposed key did. MFA on the console and detection with GuardDuty leave the key usable. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-hard-d2-8",
+    "categoryKey": "incident-response",
+    "conceptId": "log-analysis",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "GuardDuty flags unusual API calls by an IAM role. An analyst needs to see, with the least effort, what the role did over the past few weeks, which addresses it was used from and which other resources and findings are connected to it.\n\nWhich service is built for this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Security Hub CSPM, using a custom insight grouped by resource",
+        "explanation": "An insight groups and counts findings; it does not chart a role's API activity and addresses over time."
+      },
+      {
+        "key": "B",
+        "text": "Amazon Athena, using queries over the CloudTrail logs in S3",
+        "explanation": "Athena can answer each question, but the analyst must write every query and correlate the results by hand."
+      },
+      {
+        "key": "C",
+        "text": "CloudTrail event history, filtered by the role's name",
+        "explanation": "Event history is a per-Region list of management events with no correlation to findings or other resources."
+      },
+      {
+        "key": "D",
+        "text": "Amazon Detective, using the role's profile and finding groups"
+      }
+    ],
+    "explanation": "Detective builds a behavior graph from CloudTrail, VPC Flow Logs and GuardDuty findings. An entity profile for the role shows its API call volume, the addresses it was used from and the resources it touched, and finding groups connect related findings and entities, which speeds up root cause analysis. Security Hub CSPM insights, Athena and event history need manual correlation. Read more: https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-easy-d3-1",
+    "categoryKey": "infrastructure-security",
+    "conceptId": "edge-protection",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A web application behind an Application Load Balancer is receiving SQL injection and cross-site scripting attempts in its request parameters.\n\nWhich control blocks these requests before they reach the application?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An AWS Shield Advanced protection that is associated with the load balancer",
+        "explanation": "A Shield Advanced protection addresses DDoS attacks; inspecting request parameters is the job of WAF rules."
+      },
+      {
+        "key": "B",
+        "text": "A security group on the load balancer that limits inbound HTTPS to known address ranges",
+        "explanation": "Security groups filter by address, protocol and port; a client they let in can still send a malicious request."
+      },
+      {
+        "key": "C",
+        "text": "An AWS WAF web ACL with managed rule groups on the load balancer"
+      },
+      {
+        "key": "D",
+        "text": "A network ACL with deny rules on the subnets of the load balancer",
+        "explanation": "Network ACLs filter by address and port at the subnet boundary and have no view of request content."
+      }
+    ],
+    "explanation": "AWS WAF inspects HTTP requests at layer 7. A web ACL with AWS managed rule groups such as the core rule set and the SQL database rule group blocks injection and scripting patterns before the load balancer forwards them. Shield Advanced is for DDoS, and security groups and network ACLs work on addresses and ports. Read more: https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-scs-hard-d3-2",
+    "categoryKey": "infrastructure-security",
+    "conceptId": "edge-protection",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Scraper bots hit a site's /search path. Each bot address sends more than 2,000 requests in five minutes, while a real customer sends fewer than 100. The bots come from the same countries as customers, and their addresses change every day.\n\nWhich AWS WAF rule fits best?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A geographic match rule that blocks the countries the bots come from",
+        "explanation": "Customers are in the same countries, so a country block would lock them out together with the bots."
+      },
+      {
+        "key": "B",
+        "text": "A rate-based rule keyed on source IP and scoped to the /search path"
+      },
+      {
+        "key": "C",
+        "text": "An IP set rule that blocks the bot addresses seen so far",
+        "explanation": "The addresses change daily, so a fixed list is out of date as soon as it is written."
+      },
+      {
+        "key": "D",
+        "text": "A size constraint rule that blocks long query strings on the /search path",
+        "explanation": "The bots differ from customers by request volume, and a size limit would treat both the same."
+      }
+    ],
+    "explanation": "A rate-based rule counts requests per aggregation key, here the source IP, over a time window and acts on those above the limit. A scope-down statement restricts counting to /search, so a threshold between 100 and 2,000 separates customers from bots whatever their address or country. Geographic, IP set and size rules cannot tell the two groups apart. Read more: https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-scs-easy-d3-5",
+    "categoryKey": "infrastructure-security",
+    "conceptId": "compute-access",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "Administrators need shell access to EC2 instances in private subnets. Policy forbids inbound ports and SSH keys, and requires a record of session activity in Amazon S3.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An EC2 Instance Connect Endpoint in the VPC with access granted through IAM",
+        "explanation": "The endpoint still reaches instances over SSH on port 22, and it records no session activity."
+      },
+      {
+        "key": "B",
+        "text": "A bastion host in a public subnet with a security group for the administrators",
+        "explanation": "A bastion needs an inbound port and SSH keys, and session recording would have to be built."
+      },
+      {
+        "key": "C",
+        "text": "AWS Client VPN into the VPC with SSH from the administrators' laptops",
+        "explanation": "The VPN gives a private path, but the instances still need port 22 open and SSH keys."
+      },
+      {
+        "key": "D",
+        "text": "AWS Systems Manager Session Manager with session logging to an S3 bucket"
+      }
+    ],
+    "explanation": "Session Manager works through the SSM Agent's outbound connection, so instances need no inbound ports, bastion or SSH keys. Access is controlled with IAM, and session activity can be logged to S3 or CloudWatch Logs. Instance Connect Endpoint, a bastion and Client VPN all end in an SSH connection to port 22. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-hard-d3-6",
+    "categoryKey": "infrastructure-security",
+    "conceptId": "vulnerability-patching",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A team stores container images in Amazon ECR and wants them checked for vulnerabilities in operating system packages and application libraries. Images that were clean when pushed must be flagged when a new CVE is published later.\n\nWhat should the team configure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enhanced scanning with Amazon Inspector, set to continuous scanning"
+      },
+      {
+        "key": "B",
+        "text": "Amazon ECR basic scanning with scan on push for the repositories",
+        "explanation": "Basic scanning covers operating system packages and runs at push or on request, so later CVEs go unnoticed."
+      },
+      {
+        "key": "C",
+        "text": "Amazon GuardDuty Runtime Monitoring on the clusters that run the images",
+        "explanation": "Runtime Monitoring watches the behavior of running containers; it does not match image packages against CVEs."
+      },
+      {
+        "key": "D",
+        "text": "Amazon CodeGuru Security scans in the pipeline that builds the images",
+        "explanation": "CodeGuru Security analyses the team's source code for flaws; it does not rescan stored images as CVEs appear."
+      }
+    ],
+    "explanation": "With enhanced scanning, ECR uses Amazon Inspector, which finds vulnerabilities in both operating system and programming language packages. Continuous scanning rescans images when Inspector adds a new CVE to its database, so an image that was clean at push is flagged later. Basic scanning is narrower and point-in-time, and GuardDuty and CodeGuru Security look at behavior and source code. Read more: https://docs.aws.amazon.com/inspector/latest/user/scanning-ecr.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/inspector/latest/user/scanning-ecr.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-hard-d3-9",
+    "categoryKey": "infrastructure-security",
+    "conceptId": "genai-guardrails",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A support chatbot built on Amazon Bedrock answers questions from a knowledge base. Users have tricked it into ignoring its instructions, and some answers have included other customers' email addresses.\n\nWhich control addresses both problems at the point where the model is called?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Bedrock Guardrails with prompt attack and sensitive information filters"
+      },
+      {
+        "key": "B",
+        "text": "AWS WAF with the SQL injection managed rule group in front of the chatbot's API",
+        "explanation": "The rule group matches web exploit patterns in requests and does not evaluate natural-language prompts or model answers."
+      },
+      {
+        "key": "C",
+        "text": "Amazon Macie sensitive data discovery on the S3 bucket behind the knowledge base",
+        "explanation": "Macie finds personal data at rest in the bucket; it does not filter what the model returns to a user."
+      },
+      {
+        "key": "D",
+        "text": "A CloudWatch Logs data protection policy on the model invocation log group",
+        "explanation": "The policy masks data in the logs afterwards; the user has already received the answer."
+      }
+    ],
+    "explanation": "Bedrock Guardrails evaluates both the user's input and the model's response. The prompt attack filter detects jailbreak and prompt injection attempts, and sensitive information filters block or mask personal data such as email addresses in answers. WAF rules, Macie and log masking act on web requests, stored data and logs, away from the model call. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-veryhard-d3-11",
+    "categoryKey": "infrastructure-security",
+    "conceptId": "network-controls",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Workloads in private subnets may open HTTPS connections to an approved list of domain names and to nothing else. The control must also stop connections that a compromised host makes straight to an IP address without a DNS lookup.\n\nWhich control meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Route 53 Resolver DNS Firewall with an allow list of the approved names",
+        "explanation": "DNS Firewall filters lookups, so a connection made directly to an IP address never passes through it."
+      },
+      {
+        "key": "B",
+        "text": "AWS Network Firewall with a stateful domain list rule group for the approved names"
+      },
+      {
+        "key": "C",
+        "text": "Security group outbound rules that reference a managed prefix list of approved addresses",
+        "explanation": "Security groups match addresses and ports; the addresses behind a domain name change, and names are never checked."
+      },
+      {
+        "key": "D",
+        "text": "Network ACL outbound rules for the address ranges of the approved domains",
+        "explanation": "Network ACLs match address ranges and cannot evaluate the domain name a connection is for."
+      }
+    ],
+    "explanation": "Network Firewall inspects traffic that leaves the VPC. A stateful domain list rule group reads the server name indication in the TLS handshake and allows only connections to the listed domains, so a connection to a bare IP address is dropped. DNS Firewall sees only DNS queries, and security groups and network ACLs work on addresses. Read more: https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-scs-easy-d4-1",
+    "categoryKey": "identity-access",
+    "conceptId": "workforce-identity",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company's employees sign in with Microsoft Entra ID. They need access to 60 AWS accounts in one organization, with a single sign-in, and the cloud team wants to define each access level once.\n\nWhich solution needs the LEAST administration?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A SAML identity provider and federated IAM roles created in each of the 60 accounts",
+        "explanation": "Direct federation works, but the provider and roles must be created and maintained in every account."
+      },
+      {
+        "key": "B",
+        "text": "An Amazon Cognito user pool federated with Entra ID and an identity pool per account",
+        "explanation": "Cognito is built for the users of an application and has no multi-account sign-in for employees."
+      },
+      {
+        "key": "C",
+        "text": "IAM users for each employee in a central account, with roles to assume in the other accounts",
+        "explanation": "This creates a second set of long-term credentials for every employee instead of using the corporate identity."
+      },
+      {
+        "key": "D",
+        "text": "AWS IAM Identity Center with Entra ID as its identity source and permission sets"
+      }
+    ],
+    "explanation": "IAM Identity Center connects to an external identity provider once, synchronizes users and groups with SCIM, and gives employees one portal for all accounts. A permission set is defined once and Identity Center creates the matching role in each assigned account. Per-account SAML federation repeats the work 60 times, Cognito serves application users, and IAM users add long-term credentials. Read more: https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-hard-d4-3",
+    "categoryKey": "identity-access",
+    "conceptId": "temporary-credentials",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A Lambda function creates S3 presigned URLs with an expiry of seven days and emails them to customers. Customers report that the links fail with an expired token error after a few hours.\n\nWhat explains this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Presigned URLs for objects encrypted with SSE-KMS are limited to a few hours, whatever expiry is requested",
+        "explanation": "The encryption type sets no shorter limit; the signer needs KMS permissions, but the expiry is unaffected."
+      },
+      {
+        "key": "B",
+        "text": "Signature Version 4 limits every presigned URL to 12 hours, so the seven-day value is ignored",
+        "explanation": "With Signature Version 4 a presigned URL can last up to seven days when long-term credentials sign it."
+      },
+      {
+        "key": "C",
+        "text": "The bucket policy lacks a statement that allows anonymous principals to use presigned URLs",
+        "explanation": "A presigned URL carries the signer's permissions, so no anonymous grant is involved."
+      },
+      {
+        "key": "D",
+        "text": "The URLs are signed with the function's temporary credentials and fail when those credentials expire"
+      }
+    ],
+    "explanation": "A presigned URL is valid until its expiry time or until the credentials that signed it expire, whichever comes first. A Lambda function signs with temporary credentials from its execution role, which last hours, so a seven-day link dies early. Links that must last days need a signer with longer-lived credentials or a different delivery design. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-veryhard-d4-5",
+    "categoryKey": "identity-access",
+    "conceptId": "temporary-credentials",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A deployment pipeline assumes role A through OIDC federation. With role A's credentials it calls AssumeRole for role B in the production account and asks for a duration of 14,400 seconds. Role B's maximum session duration is 12 hours. The call fails with a validation error.\n\nWhy?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Role B's trust policy must also allow sts:TagSession for sessions that last longer than one hour",
+        "explanation": "sts:TagSession is needed when session tags are passed and has no link to how long a session lasts."
+      },
+      {
+        "key": "B",
+        "text": "Role A needs iam:PassRole for role B before it can request a session longer than the default",
+        "explanation": "iam:PassRole governs handing a role to an AWS service and plays no part in assuming a role."
+      },
+      {
+        "key": "C",
+        "text": "Role chaining limits the new session to one hour, and a longer requested duration is rejected"
+      },
+      {
+        "key": "D",
+        "text": "Role B's maximum session duration applies to console sessions, and API sessions are fixed at one hour",
+        "explanation": "The maximum duration does apply to AssumeRole calls made with an IAM user's long-term credentials."
+      }
+    ],
+    "explanation": "Using one role's credentials to assume another role is role chaining. A chained session can last at most one hour whatever the role's maximum session duration says, and a DurationSeconds value above 3,600 makes the call fail. The pipeline must request an hour or less, or assume role B directly from its federated identity. Read more: https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-scs-easy-d4-8",
+    "categoryKey": "identity-access",
+    "conceptId": "cross-account-access",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A role in account A must read objects from an S3 bucket that account B owns. The objects use SSE-S3, and neither account has granted anything yet.\n\nWhich TWO policies are needed? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "A service control policy in account B's organization that allows account A",
+        "explanation": "SCPs set limits and never grant access, and they do not apply to principals outside the organization."
+      },
+      {
+        "key": "B",
+        "text": "An identity-based policy on the role in account A that allows the read"
+      },
+      {
+        "key": "C",
+        "text": "A trust policy on the role in account A that names account B",
+        "explanation": "A trust policy says who may assume the role, which is unrelated to what the bucket's owner allows."
+      },
+      {
+        "key": "D",
+        "text": "A permissions boundary on the role in account A that lists the bucket",
+        "explanation": "A boundary can only restrict the role's permissions; on its own it grants nothing."
+      },
+      {
+        "key": "E",
+        "text": "A bucket policy in account B that allows the read for the role"
+      }
+    ],
+    "explanation": "For a request that crosses accounts, both sides must allow it: the caller's account through an identity-based policy on the role, and the resource's account through a resource-based policy, here the bucket policy. SCPs and permissions boundaries only limit, and a role's trust policy controls who can assume it. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKeys": [
+      "B",
+      "E"
+    ]
+  },
+  {
+    "id": "aws-scs-hard-d4-9",
+    "categoryKey": "identity-access",
+    "conceptId": "workforce-identity",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Engineers sign in through IAM Identity Center. Each engineer may manage only the EC2 instances of their own project. New projects start every week, and the team wants to avoid creating a policy or permission set for each one.\n\nWhich design meets this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create one permission set per project that lists the Amazon Resource Names of that project's instances",
+        "explanation": "Every new project and every new instance would mean editing or adding a permission set."
+      },
+      {
+        "key": "B",
+        "text": "Create one resource group per project and grant each engineer access to their group in a single permission set",
+        "explanation": "Resource groups organize resources for viewing and operations; IAM policies do not authorize by group membership."
+      },
+      {
+        "key": "C",
+        "text": "Attach one permissions boundary per project to the permission set's role that lists the project's instances",
+        "explanation": "A boundary would still have to be written for every project, and a role has a single boundary."
+      },
+      {
+        "key": "D",
+        "text": "Pass the project attribute as a session tag and match it to the instance's project tag in one policy"
+      }
+    ],
+    "explanation": "Attribute-based access control compares attributes of the principal with tags on the resource. Identity Center can pass user attributes such as project as session tags, and a single permission set policy that requires aws:ResourceTag/project to equal aws:PrincipalTag/project covers every current and future project. The other designs need new policy work for each project. Read more: https://docs.aws.amazon.com/singlesignon/latest/userguide/abac.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/singlesignon/latest/userguide/abac.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-hard-d4-10",
+    "categoryKey": "identity-access",
+    "conceptId": "access-analyzer",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A security team wants a continuously updated list of S3 buckets, IAM roles and KMS keys in its organization that principals outside the organization can access.\n\nWhich tool provides this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An IAM Access Analyzer unused access analyzer for the organization",
+        "explanation": "The unused access analyzer reports roles, keys and permissions that are going unused, which differs from sharing with outsiders."
+      },
+      {
+        "key": "B",
+        "text": "An IAM Access Analyzer external access analyzer for the organization"
+      },
+      {
+        "key": "C",
+        "text": "Amazon Macie with its S3 bucket inventory for the organization",
+        "explanation": "Macie reports buckets that are public or shared, but it has no view of roles or KMS keys."
+      },
+      {
+        "key": "D",
+        "text": "AWS Trusted Advisor with its S3 bucket permissions check",
+        "explanation": "The check flags buckets with open access and leaves out role trust policies and key policies."
+      }
+    ],
+    "explanation": "An external access analyzer reads the resource-based policies of supported resources, including S3 buckets, IAM role trust policies and KMS keys, and produces a finding for each one that grants access to a principal outside the zone of trust. With the organization as the zone, sharing between member accounts is ignored. The unused access analyzer, Macie and Trusted Advisor answer narrower questions. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-scs-easy-d5-1",
+    "categoryKey": "data-protection",
+    "conceptId": "encryption-in-transit",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A compliance rule says that every request to an S3 bucket must use HTTPS.\n\nHow should the bucket owner enforce this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Default bucket encryption with SSE-KMS and a customer managed key",
+        "explanation": "Default encryption protects objects at rest and has no say over the protocol a client uses."
+      },
+      {
+        "key": "B",
+        "text": "A bucket policy that denies uploads without the server-side encryption header",
+        "explanation": "The header controls encryption at rest; a request over plain HTTP could still include it."
+      },
+      {
+        "key": "C",
+        "text": "S3 Block Public Access turned on for the bucket and the account",
+        "explanation": "Block Public Access stops public grants, while authorized callers could still connect over HTTP."
+      },
+      {
+        "key": "D",
+        "text": "A bucket policy that denies requests when aws:SecureTransport is false"
+      }
+    ],
+    "explanation": "S3 accepts both HTTP and HTTPS. A bucket policy with a Deny statement on the condition aws:SecureTransport equal to false rejects any request that does not arrive over TLS. Default encryption and encryption headers deal with data at rest, and Block Public Access deals with who can be granted access. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-hard-d5-2",
+    "categoryKey": "data-protection",
+    "conceptId": "encryption-in-transit",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A penetration test shows that an Application Load Balancer still accepts TLS 1.0 and TLS 1.1 connections. Policy requires TLS 1.2 or later.\n\nWhat should the team change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "The security policy on the HTTPS listener, to one that offers TLS 1.2 and TLS 1.3"
+      },
+      {
+        "key": "B",
+        "text": "The ACM certificate on the HTTPS listener, to one with a stronger key algorithm",
+        "explanation": "The certificate proves identity and sets the key type; protocol versions come from the listener's security policy."
+      },
+      {
+        "key": "C",
+        "text": "The protocol of the target group, from HTTP to HTTPS with health checks over TLS",
+        "explanation": "The target group protocol covers the hop from the load balancer to targets, which leaves the client side unchanged."
+      },
+      {
+        "key": "D",
+        "text": "The AWS WAF web ACL on the load balancer, with a rule that blocks old TLS versions",
+        "explanation": "WAF inspects requests after the load balancer has completed the TLS handshake and has no rule for the protocol version."
+      }
+    ],
+    "explanation": "The protocols and ciphers a load balancer negotiates with clients are set by the security policy of its HTTPS listener. Choosing a policy that allows only TLS 1.2 and TLS 1.3 makes the load balancer refuse older versions. Certificates, target group protocols and WAF rules do not control the client-side negotiation. Read more: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-easy-d5-5",
+    "categoryKey": "data-protection",
+    "conceptId": "data-immutability",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A financial firm must keep trade records in Amazon S3 for seven years. During that time nobody, including the account's root user, may delete or overwrite a record.\n\nWhich configuration meets this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "S3 Object Lock in compliance mode with a seven-year retention period"
+      },
+      {
+        "key": "B",
+        "text": "S3 Object Lock in governance mode with a seven-year retention period",
+        "explanation": "In governance mode a user with the bypass permission can remove the retention and delete the object."
+      },
+      {
+        "key": "C",
+        "text": "S3 Versioning with MFA delete enabled on the bucket",
+        "explanation": "MFA delete adds a second factor, but the root user with its MFA device can still delete versions."
+      },
+      {
+        "key": "D",
+        "text": "An S3 Lifecycle rule that moves the records to S3 Glacier Deep Archive",
+        "explanation": "A storage class changes cost and retrieval time and gives no protection against deletion."
+      }
+    ],
+    "explanation": "Object Lock stores objects in a write-once-read-many model. In compliance mode a protected object version cannot be overwritten or deleted by any user, including the root user, and its retention period cannot be shortened. Governance mode can be bypassed with a permission, MFA delete can be satisfied by the root user, and a storage class is not a lock. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-5",
+      "task-5.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-veryhard-d5-6",
+    "categoryKey": "data-protection",
+    "conceptId": "key-material",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A regulator requires that a bank's encryption keys live in single-tenant hardware security modules that the bank controls and that run inside AWS. The bank also wants to use the keys for server-side encryption in Amazon S3 and Amazon EBS through AWS KMS.\n\nWhich option meets both needs?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS KMS keys with key material imported from the bank's own HSM",
+        "explanation": "Imported key material is still held in the shared HSMs that KMS operates for every customer."
+      },
+      {
+        "key": "B",
+        "text": "An AWS KMS external key store that is backed by the bank's HSM",
+        "explanation": "An external key store keeps the keys in HSMs outside AWS, which breaks the rule that they run inside AWS."
+      },
+      {
+        "key": "C",
+        "text": "An AWS CloudHSM cluster that applications call through its client libraries",
+        "explanation": "Direct use of CloudHSM is single-tenant, but S3 and EBS server-side encryption cannot call it without KMS."
+      },
+      {
+        "key": "D",
+        "text": "An AWS KMS custom key store that is backed by an AWS CloudHSM cluster"
+      }
+    ],
+    "explanation": "A CloudHSM key store is a KMS custom key store whose keys are generated and used in a CloudHSM cluster that the bank owns: single-tenant HSMs inside AWS. The keys still appear as KMS keys, so S3, EBS and other integrated services can use them. Imported material sits in shared KMS HSMs, an external key store is outside AWS, and CloudHSM alone lacks the service integration. Read more: https://docs.aws.amazon.com/kms/latest/developerguide/keystore-cloudhsm.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/kms/latest/developerguide/keystore-cloudhsm.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-5",
+      "task-5.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-scs-hard-d5-13",
+    "categoryKey": "data-protection",
+    "conceptId": "sensitive-data",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An application writes customer email addresses and card numbers into a CloudWatch Logs log group. Support engineers who read the logs must see masked values, while a small fraud team must be able to see the originals.\n\nWhat should the team configure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A subscription filter with a Lambda function that writes redacted copies to a second log group",
+        "explanation": "The original log group keeps the clear values, and the redaction logic would be the team's own code to maintain."
+      },
+      {
+        "key": "B",
+        "text": "A CloudWatch Logs data protection policy, with logs:Unmask for the fraud team"
+      },
+      {
+        "key": "C",
+        "text": "A KMS key associated with the log group, with kms:Decrypt for the fraud team",
+        "explanation": "Encryption at rest is transparent to anyone allowed to read the log group, so support would still see the values."
+      },
+      {
+        "key": "D",
+        "text": "An Amazon Macie sensitive data discovery job, with findings routed to the fraud team",
+        "explanation": "Macie inspects objects in S3 and does not read or mask CloudWatch Logs."
+      }
+    ],
+    "explanation": "A CloudWatch Logs data protection policy uses managed data identifiers to detect sensitive data such as email addresses and card numbers and masks it when log events are read. Only principals with the logs:Unmask permission can view the original values. A redacting Lambda function, KMS encryption and Macie do not give masked reading on the log group itself. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-5",
+      "task-5.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-scs-easy-d6-1",
+    "categoryKey": "governance",
+    "conceptId": "org-policies",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company wants to make sure that nobody in its member accounts, including account administrators, can disable Amazon GuardDuty or remove the account from the organization.\n\nWhich control enforces this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A service control policy on the organization's root that denies those actions"
+      },
+      {
+        "key": "B",
+        "text": "A permissions boundary attached to every role in the member accounts that denies those actions",
+        "explanation": "Boundaries must be attached role by role, and an account administrator can create a role without one."
+      },
+      {
+        "key": "C",
+        "text": "An AWS Config rule in each account that checks GuardDuty is enabled and reports changes",
+        "explanation": "A Config rule detects the change after it has happened and does nothing to prevent it."
+      },
+      {
+        "key": "D",
+        "text": "An IAM policy in the management account that denies those actions for the member accounts",
+        "explanation": "IAM policies in the management account apply to its own principals and have no effect in member accounts."
+      }
+    ],
+    "explanation": "A service control policy sets the maximum permissions for every IAM user and role in the accounts it is attached to, including administrators and the root user of member accounts. A Deny for the GuardDuty disabling actions and organizations:LeaveOrganization cannot be overridden from inside a member account. Boundaries, Config rules and management account policies do not give that guarantee. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-6",
+      "task-6.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-hard-d6-3",
+    "categoryKey": "governance",
+    "conceptId": "account-governance",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A security team wants member accounts in its organization to have no root user password, access keys or MFA device to protect. The team must still be able to carry out a root-only task, such as removing a bucket policy that locks out every principal.\n\nWhich approach meets this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Attach a service control policy that denies every action by the root user of member accounts",
+        "explanation": "The root credentials would still exist and need protecting, and the root-only task would be blocked too."
+      },
+      {
+        "key": "B",
+        "text": "Register a hardware MFA device for each member account's root user and store the devices in a safe",
+        "explanation": "This protects the root credentials well but keeps a password and a device to manage for every account."
+      },
+      {
+        "key": "C",
+        "text": "Enable centralized root access in IAM and delete the member accounts' root credentials"
+      },
+      {
+        "key": "D",
+        "text": "Assign an administrator permission set in IAM Identity Center for each member account",
+        "explanation": "Administrator roles cannot perform root-only tasks, and the root credentials would remain in place."
+      }
+    ],
+    "explanation": "With centralized root access, the management account or a delegated administrator can remove root user credentials from member accounts and prevent their recovery. For the few root-only tasks, it starts a short privileged session scoped to that task, such as deleting a misconfigured bucket policy. An SCP, hardware MFA and administrator permission sets either leave credentials to manage or cannot do root-only tasks. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-6",
+      "task-6.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-scs-hard-d6-7",
+    "categoryKey": "governance",
+    "conceptId": "central-deployment",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A company wants every Application Load Balancer and CloudFront distribution in its organization, including ones created later in any account, to have the same baseline AWS WAF rules without action from the account owners.\n\nWhich solution does this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An AWS Firewall Manager WAF policy with automatic remediation"
+      },
+      {
+        "key": "B",
+        "text": "A CloudFormation StackSet that creates the baseline web ACL in every account and Region",
+        "explanation": "The web ACL would exist in each account, but nothing associates it with resources that are created later."
+      },
+      {
+        "key": "C",
+        "text": "An AWS Config organization rule that checks for a web ACL on each load balancer",
+        "explanation": "The rule reports resources without a web ACL and, without remediation, leaves them unprotected."
+      },
+      {
+        "key": "D",
+        "text": "An AWS Shield Advanced subscription with protections for each resource type",
+        "explanation": "Shield Advanced protections address DDoS and do not apply the company's baseline WAF rules."
+      }
+    ],
+    "explanation": "Firewall Manager applies security policies across an organization. A WAF policy defines the baseline rule groups and the resource types in scope, and with automatic remediation it associates a web ACL with existing and newly created resources in every account. It relies on AWS Organizations and AWS Config. A StackSet, a Config rule and Shield Advanced do not attach the rules to new resources. Read more: https://docs.aws.amazon.com/waf/latest/developerguide/waf-policies.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-policies.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-6",
+      "task-6.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-scs-veryhard-d6-10",
+    "categoryKey": "governance",
+    "conceptId": "config-compliance",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An external auditor assessing a company against PCI DSS asks for two things: AWS's own compliance reports for its infrastructure, and continuously collected evidence that the company's controls on its AWS resources are operating.\n\nWhich TWO services provide these? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS Artifact"
+      },
+      {
+        "key": "B",
+        "text": "AWS Well-Architected Tool",
+        "explanation": "The tool records a self-review of a workload against best practices and collects no audit evidence."
+      },
+      {
+        "key": "C",
+        "text": "AWS Audit Manager"
+      },
+      {
+        "key": "D",
+        "text": "AWS Trusted Advisor",
+        "explanation": "Trusted Advisor gives best-practice checks on cost, limits and security and is no source of compliance reports."
+      },
+      {
+        "key": "E",
+        "text": "Amazon Detective",
+        "explanation": "Detective helps investigate security findings and has no role in gathering evidence for an audit."
+      }
+    ],
+    "explanation": "AWS Artifact is the self-service portal for AWS's compliance reports and agreements, such as the PCI DSS attestation of compliance for AWS infrastructure. AWS Audit Manager maps the company's resources to a framework such as PCI DSS and continuously collects evidence from AWS Config, CloudTrail and Security Hub CSPM into assessment reports. The other services review, advise or investigate. Read more: https://docs.aws.amazon.com/audit-manager/latest/userguide/what-is.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/audit-manager/latest/userguide/what-is.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "scs-c03",
+      "domain-6",
+      "task-6.3"
+    ],
+    "correctKeys": [
+      "A",
+      "C"
+    ]
+  }
+]

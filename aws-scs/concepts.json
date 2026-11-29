@@ -1,0 +1,345 @@
+[
+  {
+    "id": "guardduty",
+    "title": "Amazon GuardDuty across an organization",
+    "body": "GuardDuty analyses CloudTrail events, VPC Flow Logs and DNS logs, plus optional protection plans (S3, EKS, Runtime Monitoring, Malware Protection, RDS, Lambda), and raises findings with a severity.\n\n- It is regional: enable it, and handle its events, in every Region you use.\n- With AWS Organizations, a delegated administrator account can auto-enable it for existing and new accounts and sees every member's findings.\n- Each finding is also sent to Amazon EventBridge in the Region where it was generated.\n\nRead more: https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
+    "commonMistakes": [
+      "Building one EventBridge rule in one Region and expecting findings from every Region to reach it.",
+      "Inviting accounts one by one when a delegated administrator with auto-enable covers new accounts too."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "security-findings",
+    "title": "Aggregating and routing findings",
+    "body": "Security Hub CSPM collects findings from GuardDuty, Inspector, Macie, Config and partner tools in one format, scores accounts against security standards, and tracks a workflow status per finding.\n\n- A delegated administrator sees all member accounts; cross-Region aggregation copies findings to one aggregation Region.\n- Findings reach Amazon EventBridge, so a rule with an event pattern (for example on severity) can notify through SNS or start a response.\n- Automation rules edit finding fields; they do not act on resources.\n\nRead more: https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html",
+    "commonMistakes": [
+      "Using Security Lake or an event bus as a triage console: they move data, they do not track workflow.",
+      "Filtering findings with S3 event notifications, which cannot look inside an object."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1"
+    ]
+  },
+  {
+    "id": "config-compliance",
+    "title": "AWS Config rules, conformance packs and audit evidence",
+    "body": "AWS Config records resource configurations and evaluates them with rules.\n\n- A remediation action runs a Systems Manager Automation runbook on a noncompliant resource, automatically if you choose.\n- A conformance pack bundles rules and remediations as one unit; an organization conformance pack deploys to every account and members cannot change it.\n- An aggregator gives a read-only view across accounts and Regions.\n- AWS Audit Manager collects evidence for frameworks such as PCI DSS; AWS Artifact holds AWS's own compliance reports.\n\nRead more: https://docs.aws.amazon.com/config/latest/developerguide/remediation.html",
+    "commonMistakes": [
+      "Expecting an aggregator to deploy rules: it only collects results.",
+      "Treating a notification as remediation: someone still has to fix the resource."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-6",
+      "task-1.1",
+      "task-6.3"
+    ]
+  },
+  {
+    "id": "cloudtrail",
+    "title": "CloudTrail trails and event types",
+    "body": "CloudTrail records API activity.\n\n- Management events (control plane) are logged by default. Data events (S3 object calls, DynamoDB item calls, Lambda invocations) must be turned on and cost extra.\n- An organization trail logs every member account; members cannot stop or change it.\n- Log file validation writes signed digest files that prove whether log files were changed or deleted.\n- Insights events flag unusual API call or error rates.\n- S3 server access logs are a separate, best-effort record of requests to a bucket.\n\nRead more: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "commonMistakes": [
+      "Looking for GetObject or GetItem in a trail that records only management events.",
+      "Using the 90-day event history as a central, long-term audit log."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-2",
+      "task-1.2",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "network-logs",
+    "title": "Network log sources",
+    "body": "Choose the log by the question you need answered:\n\n- VPC Flow Logs: accepted and rejected IP flows per network interface (addresses, ports, bytes). No payload, no DNS names, and no traffic to the Amazon DNS server.\n- Route 53 Resolver query logs: the DNS names that resources in a VPC looked up.\n- Transit gateway flow logs: flows between attachments.\n- AWS WAF, load balancer and CloudFront logs: HTTP requests.\n\nA flow log that publishes to CloudWatch Logs needs an IAM role that trusts vpc-flow-logs.amazonaws.com; to S3 it relies on the bucket policy.\n\nRead more: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html",
+    "commonMistakes": [
+      "Expecting flow logs to show which domain a host contacted.",
+      "Debugging an empty flow log group without checking the flow log's IAM role."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.2",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "log-analysis",
+    "title": "Centralizing and investigating logs",
+    "body": "- Amazon Security Lake gathers AWS and third-party security logs across accounts and Regions, converts them to OCSF in Parquet, and lets subscribers (Athena, a SIEM) query or receive them.\n- CloudWatch Logs Insights queries log groups; Athena queries logs in S3.\n- Amazon Detective builds a behavior graph from CloudTrail, VPC Flow Logs and GuardDuty findings, and shows an entity's activity over time and related finding groups for root cause analysis.\n\nRead more: https://docs.aws.amazon.com/security-lake/latest/userguide/what-is-security-lake.html",
+    "commonMistakes": [
+      "Reaching for Detective to detect threats: it investigates findings that other services raise.",
+      "Building a custom normalization pipeline where Security Lake already produces OCSF."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-2",
+      "task-1.2",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "ir-readiness",
+    "title": "Preparing for and testing incident response",
+    "body": "Preparation is what makes a response fast:\n\n- Provision responder access in advance: roles in every account, assumable from a security account with MFA.\n- Deploy tooling ahead of time: logging, GuardDuty, forensic accounts, runbooks as Systems Manager Automation documents.\n- Rehearse: game days, GuardDuty sample findings, and AWS Fault Injection Service experiments with CloudWatch alarms as stop conditions.\n- AWS Resilience Hub assesses a workload against recovery targets without injecting faults.\n\nRead more: https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/incident-response.html",
+    "commonMistakes": [
+      "Planning to grant access once an incident has started.",
+      "Treating a resilience assessment as a test: it analyses configuration, it does not cause a failure."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.1"
+    ]
+  },
+  {
+    "id": "containment-forensics",
+    "title": "Containing an instance and keeping evidence",
+    "body": "For a compromised EC2 instance:\n\n1. Keep it running, so memory is intact.\n2. Isolate it: replace its security groups with one that allows no traffic, remove it from load balancers and Auto Scaling.\n3. Capture memory, then take EBS snapshots.\n4. Tag it and record every step; analyse copies in a forensics account.\n\nEventBridge rules on findings can start this as a Systems Manager Automation runbook or Step Functions workflow. The Automated Forensics Orchestrator for Amazon EC2 is an AWS Solution that packages it.\n\nRead more: https://docs.aws.amazon.com/guardduty/latest/ug/compromised-ec2.html",
+    "commonMistakes": [
+      "Stopping, rebooting or terminating the instance first: memory is lost.",
+      "Relying on scheduled backups as forensic evidence."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.1",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "compromised-credentials",
+    "title": "Responding to exposed credentials",
+    "body": "- Long-term access key exposed: deactivate it at once, issue a new key to the workload, then review CloudTrail for what the key did and delete it.\n- Temporary role credentials stolen: they cannot be deleted. Revoke active sessions on the role, which denies every request signed with credentials issued before that moment; workloads continue with newly issued credentials.\n- Then remove what the attacker created and fix how the credentials leaked (for example require IMDSv2).\n\nRead more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html",
+    "commonMistakes": [
+      "Swapping an instance's role and assuming the stolen credentials of the old role stopped working.",
+      "Starting with investigation while the exposed key is still active."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "edge-protection",
+    "title": "AWS WAF, Shield and CloudFront at the edge",
+    "body": "- AWS WAF inspects HTTP requests on CloudFront, Application Load Balancers, API Gateway and more. Managed rule groups cover common exploits; rate-based rules limit requests per key; rules can be overridden to Count and add labels that later rules match.\n- Shield Standard is automatic for network and transport layer DDoS. Shield Advanced adds the Shield Response Team, proactive engagement, cost protection and application layer mitigation.\n- Keep origins private: CloudFront VPC origins for internal load balancers, origin access control for S3.\n\nRead more: https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary.html",
+    "commonMistakes": [
+      "Placing an Allow rule early: it ends evaluation and skips every later rule.",
+      "Expecting security groups or network ACLs to stop SQL injection."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-3",
+      "task-2.1",
+      "task-3.1"
+    ]
+  },
+  {
+    "id": "compute-access",
+    "title": "Roles and administrative access for compute",
+    "body": "- EC2 uses an instance profile; Lambda uses an execution role.\n- ECS has two roles: the task execution role (used by ECS to pull images and write logs) and the task role (used by the application's code).\n- Session Manager gives shell access through the SSM Agent's outbound connection: no inbound ports, bastions or SSH keys, with IAM control and session logs in S3 or CloudWatch Logs.\n- EC2 Instance Connect pushes a short-lived SSH key and still uses port 22.\n\nRead more: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html",
+    "commonMistakes": [
+      "Putting application permissions in the ECS task execution role.",
+      "Opening port 22 for administration when Session Manager is available."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.2"
+    ]
+  },
+  {
+    "id": "vulnerability-patching",
+    "title": "Hardened images, scanning and patching",
+    "body": "- EC2 Image Builder runs pipelines that build, harden, test and distribute AMIs and container images.\n- Amazon Inspector continuously scans EC2 instances, ECR images and Lambda functions for package vulnerabilities and rescans when new CVEs are published; ECR enhanced scanning uses it.\n- Patch Manager installs patches: a patch baseline holds approval rules with auto-approval delays, and a maintenance window or patch policy runs AWS-RunPatchBaseline with Scan or Install.\n\nRead more: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html",
+    "commonMistakes": [
+      "Expecting Inspector to install patches: it reports, Patch Manager installs.",
+      "Relying on scan on push for images that stay in use for months."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.2"
+    ]
+  },
+  {
+    "id": "genai-guardrails",
+    "title": "Guardrails for generative AI applications",
+    "body": "Amazon Bedrock Guardrails evaluates user input and model output against policies you configure:\n\n- content filters, including a prompt attack filter for jailbreaks and prompt injection;\n- denied topics and word filters;\n- sensitive information filters that block or mask personal data;\n- contextual grounding checks for answers that drift from the source.\n\nPair it with least-privilege roles for agents and knowledge bases, and model invocation logging for audit.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+    "commonMistakes": [
+      "Relying on the system prompt alone to resist prompt injection.",
+      "Masking data in logs and calling the response protected."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.2"
+    ]
+  },
+  {
+    "id": "network-controls",
+    "title": "Security groups, network ACLs and Network Firewall",
+    "body": "- Security groups: stateful, attached to network interfaces, allow rules only.\n- Network ACLs: stateless, per subnet, numbered allow and deny rules.\n- AWS Network Firewall: managed stateful inspection for a VPC, with domain list rules (HTTP host and TLS server name) and Suricata-compatible rules.\n- Route 53 Resolver DNS Firewall filters DNS queries only.\n- Network Access Analyzer finds every path that matches a Network Access Scope; Reachability Analyzer explains one path.\n\nRead more: https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html",
+    "commonMistakes": [
+      "Trying to deny a single address with a security group.",
+      "Using DNS Firewall alone to stop connections made straight to an IP address."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.3"
+    ]
+  },
+  {
+    "id": "workforce-identity",
+    "title": "IAM Identity Center and attribute-based access",
+    "body": "IAM Identity Center gives a workforce one sign-in to many accounts.\n\n- Connect an external identity provider once (SAML for sign-in, SCIM for users and groups).\n- A permission set is defined once; Identity Center creates the matching role in each assigned account.\n- Attributes for access control pass user attributes as session tags, so one policy can compare aws:PrincipalTag with aws:ResourceTag (ABAC) and scale to new teams and projects without new policies.\n\nRead more: https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html",
+    "commonMistakes": [
+      "Creating a permission set per project where one ABAC policy would do.",
+      "Using Cognito for employees' access to AWS accounts."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.1",
+      "task-4.2"
+    ]
+  },
+  {
+    "id": "temporary-credentials",
+    "title": "Temporary credentials and AWS STS",
+    "body": "- AssumeRole returns credentials for a role session; role chaining (a role assuming a role) is capped at one hour.\n- GetSessionToken with an MFA code gives an IAM user MFA-authenticated credentials, which policies can require with aws:MultiFactorAuthPresent.\n- A presigned URL lasts until its expiry or until the credentials that signed it expire.\n- IAM Roles Anywhere exchanges an X.509 certificate from a trusted CA for role credentials on servers outside AWS.\n\nRead more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
+    "commonMistakes": [
+      "Asking for a multi-hour session when chaining roles.",
+      "Signing long-lived presigned URLs with a Lambda function's role."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.1",
+      "task-4.2"
+    ]
+  },
+  {
+    "id": "cross-account-access",
+    "title": "Cross-account access",
+    "body": "- Preferred pattern: a role in the resource account whose trust policy names the other account; the caller assumes it and gets temporary credentials.\n- For a third party that serves many customers, require an external ID in the trust policy to prevent the confused deputy problem.\n- With resource-based policies (S3, KMS, SQS), the caller's account must still allow the action in an identity-based policy.\n\nRead more: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+    "commonMistakes": [
+      "Granting in the bucket policy and forgetting the caller's identity policy.",
+      "Handing a vendor IAM user access keys."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.2"
+    ]
+  },
+  {
+    "id": "access-analyzer",
+    "title": "IAM Access Analyzer",
+    "body": "- External access analyzers find resources (buckets, roles, KMS keys, secrets and more) shared outside a zone of trust, which is an account or an organization.\n- Unused access analyzers find unused roles, access keys and permissions.\n- Policy generation drafts a least-privilege policy from CloudTrail activity.\n- Policy validation and custom policy checks review a policy before it is deployed.\n- The IAM policy simulator tests whether specific actions would be allowed.\n\nRead more: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "commonMistakes": [
+      "Using policy validation to learn what a role actually used.",
+      "Expecting Access Analyzer to block access: it reports."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.2"
+    ]
+  },
+  {
+    "id": "encryption-in-transit",
+    "title": "Enforcing encryption in transit",
+    "body": "- S3: deny requests where aws:SecureTransport is false.\n- Load balancers: the listener's security policy sets the TLS versions and ciphers offered to clients.\n- Clusters: Amazon EMR security configurations and similar settings turn on TLS between nodes; many Nitro instance types encrypt traffic between instances automatically.\n- Direct Connect: MACsec encrypts at layer 2 on dedicated connections; IPsec VPN over Direct Connect encrypts at layer 3.\n\nRead more: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html",
+    "commonMistakes": [
+      "Changing a certificate to remove old TLS versions.",
+      "Counting encryption at rest toward an in-transit requirement."
+    ],
+    "tags": [
+      "domain-3",
+      "domain-5",
+      "task-3.3",
+      "task-5.1"
+    ]
+  },
+  {
+    "id": "key-material",
+    "title": "Where key material lives",
+    "body": "- AWS KMS (default): generated and kept in the multi-tenant HSMs that KMS operates.\n- Imported key material: you generate it, KMS holds it; you can set an expiry or delete it, and you must keep a copy to reimport.\n- CloudHSM key store: KMS keys backed by your single-tenant CloudHSM cluster in AWS.\n- External key store: KMS keys backed by a key manager outside AWS.\n- CloudHSM used directly: full control, no automatic integration with AWS services.\n\nRead more: https://docs.aws.amazon.com/kms/latest/developerguide/importing-keys.html",
+    "commonMistakes": [
+      "Assuming imported key material is single-tenant.",
+      "Deleting imported key material without a copy to reimport."
+    ],
+    "tags": [
+      "domain-5",
+      "task-5.2",
+      "task-5.3"
+    ]
+  },
+  {
+    "id": "data-immutability",
+    "title": "Immutability, retention and protected backups",
+    "body": "- S3 Object Lock: compliance mode cannot be bypassed by anyone, including the root user; governance mode can be bypassed with a permission. Legal holds have no end date.\n- In a versioned bucket, expiring a current version adds a delete marker; delete old data with noncurrent version expiration.\n- AWS Backup Vault Lock in compliance mode makes a vault write-once-read-many; cross-account copies and logically air-gapped vaults keep recovery points away from a compromised account.\n\nRead more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+    "commonMistakes": [
+      "Choosing governance mode for a regulator's write-once rule.",
+      "Keeping the only backup copy in the account it protects."
+    ],
+    "tags": [
+      "domain-5",
+      "task-5.2"
+    ]
+  },
+  {
+    "id": "sensitive-data",
+    "title": "Finding and masking sensitive data",
+    "body": "- Amazon Macie discovers sensitive data in S3 with managed and custom data identifiers; automated discovery samples the whole bucket inventory.\n- CloudWatch Logs data protection policies detect and mask sensitive data in log events; only principals with logs:Unmask see the original.\n- Amazon SNS message data protection can audit, mask or block sensitive data in messages.\n- Bedrock Guardrails masks personal data in model responses.\n\nRead more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html",
+    "commonMistakes": [
+      "Pointing Macie at CloudWatch Logs or databases: it reads S3.",
+      "Treating KMS encryption of a log group as masking."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-5",
+      "task-1.1",
+      "task-5.3"
+    ]
+  },
+  {
+    "id": "org-policies",
+    "title": "Organization policies: SCPs, RCPs and more",
+    "body": "- Service control policies cap what the principals in member accounts can do, including the root user. They never grant, and they do not apply to the management account.\n- Resource control policies cap what can be done to resources in member accounts, whoever the caller is, which blocks access by outside principals.\n- Declarative policies enforce a service's baseline configuration, such as blocking public AMI sharing.\n- AI services opt-out, backup and tag policies manage those settings centrally.\n\nRead more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+    "commonMistakes": [
+      "Using an SCP to stop an external account that a bucket policy lets in.",
+      "Expecting an SCP to grant permissions."
+    ],
+    "tags": [
+      "domain-6",
+      "task-6.1"
+    ]
+  },
+  {
+    "id": "account-governance",
+    "title": "Control Tower and root access management",
+    "body": "- AWS Control Tower sets up a landing zone with log archive and audit accounts, and applies controls: preventive (SCPs), detective (Config rules) and proactive (CloudFormation hooks).\n- Delegated administrator accounts run security services for the organization, keeping daily work out of the management account.\n- Centralized root access removes root user credentials from member accounts and allows short, task-scoped privileged root sessions from a central account.\n\nRead more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html",
+    "commonMistakes": [
+      "Expecting a detective control to stop a deployment.",
+      "Running security services day to day from the management account."
+    ],
+    "tags": [
+      "domain-6",
+      "task-6.1"
+    ]
+  },
+  {
+    "id": "central-deployment",
+    "title": "Deploying and sharing consistently across accounts",
+    "body": "- CloudFormation StackSets with service-managed permissions deploy to organizational units and to accounts that join later.\n- CloudFormation Guard and cfn-lint check templates in a pipeline before deployment.\n- AWS Firewall Manager applies WAF, Shield Advanced, security group, Network Firewall and DNS Firewall policies to existing and new resources across the organization.\n- AWS RAM shares resources such as subnets, transit gateways and private CAs; AWS Service Catalog offers approved products for self-service.\n\nRead more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-concepts.html",
+    "commonMistakes": [
+      "Deploying a web ACL to every account and assuming new resources will use it.",
+      "Reaching for VPC peering when teams should share one VPC's subnets."
+    ],
+    "tags": [
+      "domain-6",
+      "task-6.2"
+    ]
+  }
+]
