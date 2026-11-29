@@ -4,8 +4,8 @@ Practice for the **AWS Certified Developer – Associate (DVA-C03)** exam
 (65 questions, 130 min, pass 720/1000, scaled). This pack is a
 **30-question sample** of the full 113-question bank: developing with AWS
 services, security, testing and deployment, and troubleshooting and
-optimization, across the Easy, Hard and Very hard tiers, with the concept
-cards the questions link to.
+optimization, across the Easy, Hard and Very hard tiers, with the 30
+concept cards the questions link to.
 
 Live at <https://aws-dva.quizmill.dev>.
 
@@ -40,7 +40,7 @@ four options with one best answer, or five options for "Select TWO". Every
 wrong option is a real AWS feature that fits a neighbouring case or misses
 one constraint.
 
-The 30 here are copied **verbatim, by id**, from the full bank, with the
+The 30 here are copied **verbatim, by id**, from the full bank, with the 30
 concept cards in `concepts.json` they link to by `conceptId` (the full bank
 has 34: decoupling with queues and events, Lambda event source mappings,
 DynamoDB keys and indexes, Cognito, IAM policies, KMS envelope encryption,
@@ -56,13 +56,23 @@ as category `weight`s, so the app's readiness estimate is weighted like the
 real exam. The sample is drawn across every domain, roughly in those
 weights, and across every tier; the full bank follows the blueprint mix:
 
-| Domain | Weight | Full bank (Easy / Hard / Very hard) |
-| --- | ---: | --- |
-| 1 · Development with AWS Services | 30% | 34 (12 / 12 / 10) |
-| 2 · Security | 26% | 29 (10 / 10 / 9) |
-| 3 · Testing and Deployment | 22% | 25 (9 / 9 / 7) |
-| 4 · Troubleshooting and Optimization | 22% | 25 (9 / 9 / 7) |
-| **Total** | | **113 (40 / 40 / 33)** |
+| Domain | Weight | Sample (Easy / Hard / Very hard) | Full bank (Easy / Hard / Very hard) |
+| --- | ---: | --- | --- |
+| 1 · Development with AWS Services | 30% | 9 (4 / 3 / 2) | 34 (12 / 12 / 10) |
+| 2 · Security | 26% | 8 (3 / 3 / 2) | 29 (10 / 10 / 9) |
+| 3 · Testing and Deployment | 22% | 7 (3 / 2 / 2) | 25 (9 / 9 / 7) |
+| 4 · Troubleshooting and Optimization | 22% | 6 (1 / 3 / 2) | 25 (9 / 9 / 7) |
+| **Total** | | **30 (11 / 11 / 8)** | **113 (40 / 40 / 33)** |
+
+### How the sample was chosen
+
+- **Every domain and every tier**, in roughly the full bank's mix: 11
+  Easy, 11 Hard, 8 Very hard.
+- **All 12 of the guide's task statements** (1.1 – 4.3, tagged `task-N.N`)
+  have at least one question.
+- **Both answer formats.** Three of the 30 are "Select TWO".
+- **One concept per question**: the 30 questions link to 30 different
+  concept cards.
 
 In the full bank:
 
