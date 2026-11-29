@@ -2,8 +2,11 @@
 
 ## Original questions
 
+This pack is a 30-question sample of the `aws-dva` bank; its questions and
+concept cards are copied verbatim, by id, from that bank.
+
 Every question in this pack has `source: "original"` (ids
-`aws-dva-<tier>-d<domain>-<n>`). They were written for this pack and are
+`aws-dva-<tier>-d<domain>-<n>`). They were written for the bank and are
 not derived from any community question bank, from AWS's official practice
 questions or Official Pretest, or from any third-party practice exam or
 "dump". Each one is grounded in the public documentation page named in its
@@ -11,7 +14,7 @@ questions or Official Pretest, or from any third-party practice exam or
 `kiro.dev/docs` for questions about Kiro); the docs are cited, not
 reproduced.
 
-The concept cards in `concepts.json` were written for this pack in the same
+The concept cards in `concepts.json` were written for the bank in the same
 way, each ending with a link to the page it summarizes.
 
 ## Exam blueprint
