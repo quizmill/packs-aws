@@ -2,8 +2,11 @@
 
 ## Original questions
 
+This pack is a 30-question sample of the full `aws-dea` bank; its questions
+and concept cards are copied verbatim, by id, from that bank.
+
 Every question in this pack has `source: "original"` (ids
-`aws-dea-<tier>-d<domain>-<n>`). They were written for this pack and are
+`aws-dea-<tier>-d<domain>-<n>`). They were written for the bank and are
 not derived from any community question bank, from AWS's official practice
 questions or Official Pretest, from AWS Skill Builder, or from any
 third-party practice exam or "dump". Each one is grounded in the public AWS
