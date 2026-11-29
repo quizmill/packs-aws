@@ -19,7 +19,7 @@
       },
       {
         "key": "C",
-        "text": "Publish each order to an Amazon SNS topic that has one Amazon SQS queue subscribed for each consuming service"
+        "text": "Publish each order to an Amazon SNS topic with one subscribed Amazon SQS queue per consuming service"
       },
       {
         "key": "D",
@@ -102,7 +102,7 @@
       },
       {
         "key": "D",
-        "text": "Wait an exponentially growing interval with random jitter between attempts, up to a maximum number of attempts"
+        "text": "Wait an exponentially growing interval with random jitter, up to a maximum number of attempts"
       }
     ],
     "explanation": "Exponential backoff lowers the request rate as failures continue, jitter spreads the workers' retries so they stop arriving together, and a cap on attempts lets a persistent failure surface. The AWS SDKs implement this in their standard retry mode. Fixed delays and unjittered backoff keep the retries synchronized. Read more: https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html",
@@ -136,7 +136,7 @@
       },
       {
         "key": "C",
-        "text": "Have clients send a unique request ID, and write the charge with a condition that no item with that ID exists yet"
+        "text": "Have clients send a unique request ID, and write the charge on condition that the ID is new"
       },
       {
         "key": "D",
@@ -165,7 +165,7 @@
     "options": [
       {
         "key": "A",
-        "text": "A request validator on the method that checks the body against a model"
+        "text": "A request validator on the method that uses a model"
       },
       {
         "key": "B",
@@ -200,7 +200,7 @@
     "conceptId": "api-gateway",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A REST API in Amazon API Gateway fronts a legacy HTTP backend. Clients send a JSON body with the field customerId, but the backend expects cust_id and returns field names that clients do not recognize. Neither the clients nor the backend can change.\n\nWhich configuration meets these requirements?",
+    "prompt": "A REST API in Amazon API Gateway fronts a legacy HTTP backend. Clients send a JSON body with the field customerId, but the backend expects cust_id and returns field names that differ from the ones clients expect. Neither the clients nor the backend can change.\n\nWhich configuration meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -209,7 +209,7 @@
       },
       {
         "key": "B",
-        "text": "Use a non-proxy integration with mapping templates on the integration request and the integration response"
+        "text": "Use a non-proxy integration with mapping templates for the request and the response"
       },
       {
         "key": "C",
@@ -248,7 +248,7 @@
       },
       {
         "key": "B",
-        "text": "Repeat the call with the continuation token from each response until the response is no longer truncated"
+        "text": "Repeat the call with each response's continuation token until no token is returned"
       },
       {
         "key": "C",
@@ -317,7 +317,7 @@
     "conceptId": "kinesis-streams",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "Five applications read the same Amazon Kinesis data stream with GetRecords. As more were added, each fell further behind, although the producers' write rate has not changed. Every application must receive records within a fraction of a second.\n\nWhich change meets this requirement?",
+    "prompt": "Five applications read the same Amazon Kinesis data stream with GetRecords. As more were added, each fell further behind, although the producers' write rate is unchanged. Every application must receive records within a fraction of a second.\n\nWhich change meets this requirement?",
     "options": [
       {
         "key": "A",
@@ -395,7 +395,7 @@
     "conceptId": "lambda-invocation-and-errors",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "An AWS Lambda function calls a second function through the AWS SDK to record an audit entry. It does not use the second function's result, but it waits for it, which adds 800 ms to each request.\n\nWhich change removes the wait?",
+    "prompt": "An AWS Lambda function calls a second function through the AWS SDK to record an audit entry. It ignores the second function's result but still waits for it, which adds 800 ms to each request.\n\nWhich change removes the wait?",
     "options": [
       {
         "key": "A",
@@ -477,7 +477,7 @@
     "options": [
       {
         "key": "A",
-        "text": "Create a rule on the bus that matches all order events, with an input transformer that passes detail.amount",
+        "text": "Create a rule on the bus that matches order events, with an input transformer that passes detail.amount",
         "explanation": "An input transformer reshapes the event sent to the target; every order event would still invoke the function."
       },
       {
@@ -486,7 +486,7 @@
       },
       {
         "key": "C",
-        "text": "Create an archive on the bus with a pattern for large orders, and replay it to the function every hour",
+        "text": "Create an archive on the bus with a pattern for large orders, and replay it to the function once an hour",
         "explanation": "An archive stores events for later replay; it is not a way to route live events and would delay each check."
       },
       {
@@ -516,7 +516,7 @@
     "options": [
       {
         "key": "A",
-        "text": "A spec, which produces requirements, design and task documents"
+        "text": "A spec, which formalizes a feature before it is implemented"
       },
       {
         "key": "B",
@@ -590,7 +590,7 @@
     "conceptId": "lambda-vpc-access",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "An AWS Lambda function must query an Amazon RDS database that runs in private subnets and is not publicly accessible.\n\nWhich TWO steps give the function access to the database? (Select TWO.)",
+    "prompt": "An AWS Lambda function must query an Amazon RDS database that runs in private subnets with public access turned off.\n\nWhich TWO steps give the function access to the database? (Select TWO.)",
     "options": [
       {
         "key": "A",
@@ -640,7 +640,7 @@
     "options": [
       {
         "key": "A",
-        "text": "Route the private subnets' internet-bound traffic to a NAT gateway that is placed in a public subnet"
+        "text": "Route the private subnets' internet-bound traffic to a NAT gateway in a public subnet"
       },
       {
         "key": "B",
@@ -896,7 +896,7 @@
       },
       {
         "key": "D",
-        "text": "Enable Time to Live on the table with expiresAt as the TTL attribute, stored as an epoch timestamp in seconds"
+        "text": "Enable Time to Live on the table with expiresAt, in epoch seconds, as the TTL attribute"
       }
     ],
     "explanation": "DynamoDB TTL deletes items in the background after the time in a chosen Number attribute (Unix epoch seconds) has passed, at no write cost. Deletion is not instant, typically within a few days, so queries should still filter out expired items. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
@@ -1003,7 +1003,7 @@
       },
       {
         "key": "B",
-        "text": "Lazy loading: read the cache first, query the database on a miss, then store the result with a TTL"
+        "text": "Lazy loading: read the cache, query the database on a miss, and store the result with a TTL"
       },
       {
         "key": "C",
@@ -1033,7 +1033,7 @@
     "conceptId": "caching-strategies",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A read-heavy application calls GetItem and Query on an Amazon DynamoDB table. The team wants microsecond read latency for repeated reads and prefers not to add cache-handling logic to the application.\n\nWhich solution meets these requirements?",
+    "prompt": "A read-heavy application calls GetItem and Query on an Amazon DynamoDB table. The team wants microsecond read latency for repeated reads and wants to avoid adding cache-handling logic to the application.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -1072,7 +1072,7 @@
     "conceptId": "dynamodb-keys-indexes",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "An Amazon DynamoDB table stores sensor readings with the device type as partition key and the timestamp as sort key. There are five device types and 80,000 devices. Writes are throttled although the table's total capacity is not used up.\n\nWhich key design fixes the throttling?",
+    "prompt": "An Amazon DynamoDB table stores sensor readings with the device type as partition key and the timestamp as sort key. There are five device types and 80,000 devices. Writes are throttled although the table's total capacity is far from used up.\n\nWhich key design fixes the throttling?",
     "options": [
       {
         "key": "A",
@@ -1164,7 +1164,7 @@
       },
       {
         "key": "C",
-        "text": "Read the item from the base table by its primary key with ConsistentRead set to true"
+        "text": "Read the item from the base table with ConsistentRead set to true"
       },
       {
         "key": "D",
@@ -1182,6 +1182,162 @@
       "task-1.3"
     ],
     "correctKey": "C"
+  },
+  {
+    "id": "aws-dva-veryhard-d1-31",
+    "categoryKey": "development",
+    "conceptId": "decoupling-and-events",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An order workflow in AWS Step Functions must pause until a manager approves the order in an external system, which can take up to three days, and then continue at once. No compute should run while the workflow waits.\n\nWhich design meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A Standard workflow with a Wait state of three days before the next task",
+        "explanation": "A fixed wait continues after three days whether or not the order was approved, and never earlier."
+      },
+      {
+        "key": "B",
+        "text": "An Express workflow with a task that waits for a callback with a task token",
+        "explanation": "Express workflows run for at most five minutes and do not support the callback pattern."
+      },
+      {
+        "key": "C",
+        "text": "A Standard workflow with a Lambda task that polls the system in a loop",
+        "explanation": "A polling loop keeps invoking a function for up to three days, which is the compute the requirement rules out."
+      },
+      {
+        "key": "D",
+        "text": "A Standard workflow with a task that waits for a callback with a task token"
+      }
+    ],
+    "explanation": "With the callback pattern (.waitForTaskToken), Step Functions passes a task token to the integrated service and pauses the execution, at no compute cost, until SendTaskSuccess or SendTaskFailure is called with that token. Standard workflows can run for up to a year; Express workflows are limited to five minutes. Read more: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dva-veryhard-d1-32",
+    "categoryKey": "development",
+    "conceptId": "lambda-event-sources",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An AWS Lambda function reads an Amazon Kinesis data stream through an event source mapping. One malformed record makes the function fail, and Lambda retries the same batch for hours while newer records on that shard wait.\n\nWhich configuration lets processing move on and keeps a reference to the failed records?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Change the starting position of the event source mapping from TRIM_HORIZON to LATEST",
+        "explanation": "The starting position applies when a mapping begins reading; it does not skip a record that is failing now."
+      },
+      {
+        "key": "B",
+        "text": "Raise the parallelization factor so that more batches of each shard run at once",
+        "explanation": "Batches are still ordered by partition key, so the records behind the malformed one keep waiting."
+      },
+      {
+        "key": "C",
+        "text": "Extend the retention period of the stream so that the waiting records stay available",
+        "explanation": "Longer retention keeps the blocked records for longer; it does not unblock them."
+      },
+      {
+        "key": "D",
+        "text": "Split the batch on error, limit the retry attempts, and add an on-failure destination"
+      }
+    ],
+    "explanation": "For stream sources Lambda retries a failed batch until it succeeds or the records expire, which blocks the shard. BisectBatchOnFunctionError narrows the batch to the bad record, MaximumRetryAttempts (or MaximumRecordAgeInSeconds) bounds the retries, and an on-failure destination receives the details of the discarded batch. Read more: https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dva-veryhard-d1-33",
+    "categoryKey": "development",
+    "conceptId": "dynamodb-keys-indexes",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Two instances of a service read the same inventory item from Amazon DynamoDB, each subtracts from the stock count, and each writes the item back. Occasionally one update overwrites the other and stock is lost.\n\nWhich change prevents the lost update?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Send the read and the write of each instance as one TransactWriteItems request to the table",
+        "explanation": "TransactWriteItems contains writes and condition checks, not reads, so the stale read happens outside it."
+      },
+      {
+        "key": "B",
+        "text": "Store a version number on the item and make each write conditional on the version that was read"
+      },
+      {
+        "key": "C",
+        "text": "Route the reads and the writes of both instances through a DynamoDB Accelerator (DAX) cluster",
+        "explanation": "DAX caches reads and passes writes through; it adds no check that the item is unchanged."
+      },
+      {
+        "key": "D",
+        "text": "Read the item with ConsistentRead set to true before each instance computes the new count",
+        "explanation": "Both instances can still read the same latest value and then overwrite each other."
+      }
+    ],
+    "explanation": "Optimistic locking: each writer includes a condition expression that the version attribute still has the value it read, and increments it. The second writer's condition fails with ConditionalCheckFailedException, and it re-reads and retries. An atomic update expression (SET stock = stock - :n) with a condition is the other safe form. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/BestPractices_ImplementingVersionControl.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/BestPractices_ImplementingVersionControl.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dva-veryhard-d1-34",
+    "categoryKey": "development",
+    "conceptId": "api-gateway",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A browser application calls a REST API in Amazon API Gateway that uses an AWS Lambda proxy integration. CORS was enabled on the resource in the console and the OPTIONS preflight succeeds, but the browser still blocks the response to the GET request with a CORS error.\n\nWhat should the developer change?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Return the Access-Control-Allow-Origin header from the Lambda function's response"
+      },
+      {
+        "key": "B",
+        "text": "Deploy the API to a new stage so that the CORS settings take effect",
+        "explanation": "The preflight already succeeds, so the deployed settings are active; the GET response itself lacks the header."
+      },
+      {
+        "key": "C",
+        "text": "Add the browser application's origin to a resource policy on the REST API",
+        "explanation": "A resource policy controls who may invoke the API; it adds no CORS headers to responses."
+      },
+      {
+        "key": "D",
+        "text": "Add the Access-Control-Allow-Origin header to the GET integration response",
+        "explanation": "A proxy integration has no integration response to configure; the function's response is passed through as it is."
+      }
+    ],
+    "explanation": "With a proxy integration, API Gateway returns the backend's response unchanged, so the function has to include the CORS headers, such as Access-Control-Allow-Origin, in the headers of every response. The console's CORS option covers the OPTIONS method and non-proxy method responses only. Read more: https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "A"
   },
   {
     "id": "aws-dva-easy-d2-1",
@@ -1211,7 +1367,7 @@
         "text": "An Amazon Cognito user pool"
       }
     ],
-    "explanation": "A user pool is a user directory and OpenID Connect identity provider: it handles sign-up, sign-in, MFA and federation with social or SAML providers, and issues ID, access and refresh tokens. An identity pool is the separate component that turns such tokens into AWS credentials. Read more: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html",
+    "explanation": "An Amazon Cognito user pool is a user directory and OpenID Connect identity provider: it handles sign-up, sign-in, MFA and federation with social or SAML providers, and issues ID, access and refresh tokens. An identity pool is the separate component that turns such tokens into AWS credentials. Read more: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html",
     "reviewStatus": "draft",
@@ -1237,7 +1393,7 @@
       },
       {
         "key": "B",
-        "text": "Exchange the user pool token in a Cognito identity pool for temporary credentials of an IAM role that allows the upload"
+        "text": "Exchange the user pool token in a Cognito identity pool for temporary credentials of an IAM role"
       },
       {
         "key": "C",
@@ -1281,7 +1437,7 @@
       },
       {
         "key": "C",
-        "text": "Add a condition on dynamodb:LeadingKeys to the role's policy that requires the partition key to equal the caller's identity ID"
+        "text": "Add a condition on dynamodb:LeadingKeys to the role's policy that matches the caller's identity ID"
       },
       {
         "key": "D",
@@ -1310,22 +1466,22 @@
     "options": [
       {
         "key": "A",
-        "text": "A Cognito user pool authorizer on the API methods"
+        "text": "IAM authorization on each of the API methods",
+        "explanation": "IAM authorization expects requests signed with AWS credentials, and the clients hold user pool tokens instead."
       },
       {
         "key": "B",
-        "text": "A usage plan with an API key for each user",
-        "explanation": "API keys identify a client for throttling and quotas; they are not a means of authenticating users."
-      },
-      {
-        "key": "C",
         "text": "A Lambda authorizer that parses and verifies each token",
         "explanation": "A Lambda authorizer would work, but it is custom code that the team has to write and maintain."
       },
       {
+        "key": "C",
+        "text": "A Cognito user pool authorizer on the API methods"
+      },
+      {
         "key": "D",
-        "text": "IAM authorization on each of the API methods",
-        "explanation": "IAM authorization expects requests signed with AWS credentials, and the clients hold user pool tokens instead."
+        "text": "A usage plan with an API key for each user",
+        "explanation": "API keys identify a client for throttling and quotas; they are not a means of authenticating users."
       }
     ],
     "explanation": "API Gateway's Cognito user pool authorizer (type COGNITO_USER_POOLS) validates the token in the request against the pool and rejects invalid or expired tokens before the integration is called. Read more: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html",
@@ -1337,7 +1493,7 @@
       "domain-2",
       "task-2.1"
     ],
-    "correctKey": "A"
+    "correctKey": "C"
   },
   {
     "id": "aws-dva-easy-d2-5",
@@ -1349,7 +1505,7 @@
     "options": [
       {
         "key": "A",
-        "text": "Rotate each IAM user's access keys every 30 days with a scheduled script",
+        "text": "Rotate each IAM user's access keys monthly with a scheduled script",
         "explanation": "Rotated access keys are still long-term credentials that sit in a file between rotations."
       },
       {
@@ -1363,7 +1519,7 @@
       },
       {
         "key": "D",
-        "text": "Require MFA for console sign-in on every IAM user in the account",
+        "text": "Require MFA for console sign-in on each IAM user in the account",
         "explanation": "Console MFA does not change the access keys that the CLI and SDKs use."
       }
     ],
@@ -1388,8 +1544,7 @@
     "options": [
       {
         "key": "A",
-        "text": "Have the backend make the object public and schedule a job that makes it private again",
-        "explanation": "For 15 minutes anyone with the link, or who guesses the key, can read the object, and a failed job leaves it public."
+        "text": "Have the backend generate a presigned GET URL for the object that expires in 15 minutes"
       },
       {
         "key": "B",
@@ -1403,7 +1558,8 @@
       },
       {
         "key": "D",
-        "text": "Have the backend generate a presigned GET URL for the object that expires in 15 minutes"
+        "text": "Have the backend make the object public and schedule a job that makes it private again",
+        "explanation": "For 15 minutes anyone with the link, or who guesses the key, can read the object, and a failed job leaves it public."
       }
     ],
     "explanation": "A presigned URL carries a signature made with the signer's credentials for one operation on one object, and an expiry time. Anyone holding the URL can perform that operation until it expires, with the signer's permissions, and the bucket stays private. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html",
@@ -1415,7 +1571,7 @@
       "domain-2",
       "task-2.1"
     ],
-    "correctKey": "D"
+    "correctKey": "A"
   },
   {
     "id": "aws-dva-veryhard-d2-7",
@@ -1427,7 +1583,7 @@
     "options": [
       {
         "key": "A",
-        "text": "The URLs are signed with the role's temporary credentials and stop working when those expire"
+        "text": "The URLs are signed with temporary credentials and fail once those expire"
       },
       {
         "key": "B",
@@ -1501,7 +1657,7 @@
     "conceptId": "iam-policies",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A developer configures an Amazon S3 bucket to send object-created events to an AWS Lambda function. The function works when tested in the console, but uploads to the bucket do not invoke it.\n\nWhich permission is missing?",
+    "prompt": "A developer configures an Amazon S3 bucket to send object-created events to an AWS Lambda function. The function works when tested in the console, but uploads to the bucket fail to invoke it.\n\nWhich permission is missing?",
     "options": [
       {
         "key": "A",
@@ -1520,7 +1676,7 @@
       },
       {
         "key": "D",
-        "text": "A statement in the function's resource-based policy that lets s3.amazonaws.com invoke it"
+        "text": "A statement in the function's resource-based policy for s3.amazonaws.com"
       }
     ],
     "explanation": "Services that push events to Lambda, such as S3, SNS and EventBridge, are authorized by the function's resource-based policy, which names the service principal and usually the source ARN and account. The execution role is the identity the function's own code uses. Read more: https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html",
@@ -1664,7 +1820,7 @@
     "conceptId": "certificates",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "Internal microservices call one another over mutual TLS and use host names in a private DNS zone that does not exist on the public internet. The certificates need to be trusted only inside the company.\n\nWhich service should issue the certificates?",
+    "prompt": "Internal microservices call one another over mutual TLS and use host names in a private DNS zone that is unknown to the public internet. The certificates need to be trusted only inside the company.\n\nWhich service should issue the certificates?",
     "options": [
       {
         "key": "A",
@@ -1761,7 +1917,7 @@
       },
       {
         "key": "D",
-        "text": "Call GenerateDataKey, encrypt the file locally with the plaintext data key, and store the encrypted data key with the file"
+        "text": "Call GenerateDataKey, encrypt the file locally with the plaintext key, and store the encrypted key with it"
       }
     ],
     "explanation": "KMS encrypts at most 4 KB directly. Envelope encryption uses GenerateDataKey to get a data key in plaintext and encrypted under the KMS key: the application encrypts the file locally, discards the plaintext key, and keeps the encrypted key beside the data. To decrypt, it calls Decrypt on the encrypted key. Read more: https://docs.aws.amazon.com/kms/latest/developerguide/data-keys.html",
@@ -1790,7 +1946,7 @@
       },
       {
         "key": "B",
-        "text": "Pass the same encryption context in each Decrypt call that was used to encrypt the record"
+        "text": "Pass the encryption context of the record in each Decrypt call"
       },
       {
         "key": "C",
@@ -1976,7 +2132,7 @@
     "conceptId": "bedrock-apis-and-access",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "An application in private subnets sends prompts that contain customer data to Amazon Bedrock. The security team requires that this traffic stays on the AWS network and does not cross the public internet.\n\nWhich solution meets this requirement?",
+    "prompt": "An application in private subnets sends prompts that contain customer data to Amazon Bedrock. The security team requires that this traffic stays on the AWS network and away from the public internet.\n\nWhich solution meets this requirement?",
     "options": [
       {
         "key": "A",
@@ -2061,7 +2217,7 @@
     "conceptId": "bedrock-guardrails",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "An application calls InvokeModel with a prompt that joins its own system instructions, retrieved documents and the user's text. A guardrail with the prompt attack filter is attached. The developer wants the filter to judge the user's text only, so that the application's instructions are not mistaken for an attack.\n\nHow should the developer achieve this?",
+    "prompt": "An application calls InvokeModel with a prompt that joins its own system instructions, retrieved documents and the user's text. A guardrail with the prompt attack filter is attached. The developer wants the filter to judge the user's text only, so that the application's instructions stop being mistaken for an attack.\n\nHow should the developer achieve this?",
     "options": [
       {
         "key": "A",
@@ -2197,7 +2353,7 @@
       },
       {
         "key": "D",
-        "text": "Add a data protection policy to the log group and grant logs:Unmask to the auditors"
+        "text": "Add a data protection policy to the log group and give auditors logs:Unmask"
       }
     ],
     "explanation": "A CloudWatch Logs data protection policy detects sensitive data with managed or custom data identifiers and masks it wherever log events are read: Logs Insights, filters and subscriptions. Only principals with the logs:Unmask permission see the original values. Masking applies to events ingested after the policy is set. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html",
@@ -2210,6 +2366,123 @@
       "task-2.3"
     ],
     "correctKey": "D"
+  },
+  {
+    "id": "aws-dva-veryhard-d2-27",
+    "categoryKey": "security",
+    "conceptId": "iam-policies",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An application uses an IAM role in account A to read existing objects from an Amazon S3 bucket in account B. The role's own policies cover resources in account A. The bucket policy in account B allows s3:GetObject for that role, and the objects use SSE-S3. The application still receives AccessDenied.\n\nWhat is missing?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An identity-based policy on the role in account A that allows s3:GetObject on the bucket"
+      },
+      {
+        "key": "B",
+        "text": "A second statement in the bucket policy in account B that allows s3:ListBucket",
+        "explanation": "Listing is a separate action; GetObject on a known key does not depend on it."
+      },
+      {
+        "key": "C",
+        "text": "An S3 Block Public Access exception in account B for the role in account A",
+        "explanation": "Block Public Access concerns public grants; a policy that names one role in another account is not public."
+      },
+      {
+        "key": "D",
+        "text": "A trust policy on the bucket in account B that lets the role in account A assume it",
+        "explanation": "Trust policies belong to IAM roles; a bucket cannot be assumed."
+      }
+    ],
+    "explanation": "For cross-account access, both accounts must allow the request: the resource-based policy in the resource's account and an identity-based policy in the caller's account. Within one account, either one is enough. Here only the bucket policy grants access. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dva-veryhard-d2-28",
+    "categoryKey": "security",
+    "conceptId": "s3-encryption",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An AWS Lambda function's execution role allows s3:GetObject on a bucket in the same account. Objects in the bucket are encrypted with SSE-KMS under a customer managed key. The function's GetObject calls fail with AccessDenied, while objects encrypted with SSE-S3 in the same bucket are readable.\n\nWhich permission is missing?",
+    "options": [
+      {
+        "key": "A",
+        "text": "s3:GetObjectVersion on the bucket for the function's execution role",
+        "explanation": "That action reads a specific object version; the failure follows the encryption type, not versioning."
+      },
+      {
+        "key": "B",
+        "text": "s3:GetEncryptionConfiguration on the bucket for the function's execution role",
+        "explanation": "That action reads the bucket's default encryption settings and is not needed to download an object."
+      },
+      {
+        "key": "C",
+        "text": "kms:Decrypt on the customer managed key for the function's execution role"
+      },
+      {
+        "key": "D",
+        "text": "kms:Encrypt on the customer managed key for the function's execution role",
+        "explanation": "Encrypt is used to protect new data; reading an object requires the data key to be decrypted."
+      }
+    ],
+    "explanation": "With SSE-KMS, S3 asks KMS to decrypt the object's data key on behalf of the caller, so the caller needs kms:Decrypt on the key, through the key policy or an IAM policy the key policy permits, in addition to s3:GetObject. SSE-S3 needs no extra permission. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dva-veryhard-d2-29",
+    "categoryKey": "security",
+    "conceptId": "configuration-and-secrets",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An AWS Lambda function reads a database password from AWS Secrets Manager once, outside the handler, and keeps it for the life of the execution environment. After each automatic rotation, some invocations fail to authenticate until their environments are recycled.\n\nWhich change fixes this with the fewest calls to Secrets Manager?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Store the password in an encrypted environment variable of the function",
+        "explanation": "The variable would keep the old password after a rotation until someone updates the function."
+      },
+      {
+        "key": "B",
+        "text": "Cache the secret with a time to live and fetch it again when authentication fails"
+      },
+      {
+        "key": "C",
+        "text": "Fetch the secret inside the handler at the start of each invocation",
+        "explanation": "This always uses the current password but calls Secrets Manager on every invocation, which adds latency and cost."
+      },
+      {
+        "key": "D",
+        "text": "Shorten the rotation schedule so that the password changes more often",
+        "explanation": "More frequent rotation makes the cached password stale more often."
+      }
+    ],
+    "explanation": "A cached secret needs a refresh path: a time to live, plus a refetch when the database rejects the credentials. The AWS Parameters and Secrets Lambda Extension and the Secrets Manager caching libraries provide a TTL cache, so most invocations make no call to Secrets Manager. Read more: https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets_lambda.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets_lambda.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "B"
   },
   {
     "id": "aws-dva-easy-d3-1",
@@ -2295,7 +2568,7 @@
     "conceptId": "containers",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A Dockerfile compiles an application and produces a 1.9 GB image that still contains the compiler, the build tools and the source code. Deployments to Amazon ECS are slow because of the image size. The application itself must not change.\n\nWhich change reduces the image size the MOST?",
+    "prompt": "A Dockerfile compiles an application and produces a 1.9 GB image that still contains the compiler, the build tools and the source code. Deployments to Amazon ECS are slow because of the image size. The application itself must stay as it is.\n\nWhich change reduces the image size the MOST?",
     "options": [
       {
         "key": "A",
@@ -2416,22 +2689,22 @@
     "options": [
       {
         "key": "A",
-        "text": "A canary setting on the prod stage that sends part of its traffic to dev",
-        "explanation": "A canary splits one stage's traffic to test a new deployment; it does not give each stage its own backend."
-      },
-      {
-        "key": "B",
         "text": "A mapping template on the method that adds the stage name to the body",
         "explanation": "The function could read the stage name, but the same function alias would still be invoked for both stages."
       },
       {
+        "key": "B",
+        "text": "A canary setting on the prod stage that sends part of its traffic to dev",
+        "explanation": "A canary splits one stage's traffic to test a new deployment; it does not give each stage its own backend."
+      },
+      {
         "key": "C",
-        "text": "A stage variable for the alias name, referenced in the integration's function ARN"
+        "text": "A usage plan for each stage, with a separate API key for dev and prod",
+        "explanation": "Usage plans throttle and meter clients; they do not choose which backend a stage calls."
       },
       {
         "key": "D",
-        "text": "A usage plan for each stage, with a separate API key for dev and prod",
-        "explanation": "Usage plans throttle and meter clients; they do not choose which backend a stage calls."
+        "text": "A stage variable for the alias name, used in the integration's ARN"
       }
     ],
     "explanation": "Stage variables are name-value pairs set on each stage. Referenced as ${stageVariables.alias} in the Lambda integration ARN, they let one API definition call a different alias, function or endpoint on each stage. Each stage has its own invoke URL. Read more: https://docs.aws.amazon.com/apigateway/latest/developerguide/stage-variables.html",
@@ -2443,7 +2716,7 @@
       "domain-3",
       "task-3.1"
     ],
-    "correctKey": "C"
+    "correctKey": "D"
   },
   {
     "id": "aws-dva-easy-d3-7",
@@ -2460,12 +2733,12 @@
       },
       {
         "key": "B",
-        "text": "sam local invoke with an event file"
+        "text": "sam deploy with the guided option",
+        "explanation": "This deploys the application to AWS, which is what the developer wants to do later."
       },
       {
         "key": "C",
-        "text": "sam deploy with the guided option",
-        "explanation": "This deploys the application to AWS, which is what the developer wants to do later."
+        "text": "sam local invoke with an event file"
       },
       {
         "key": "D",
@@ -2482,7 +2755,7 @@
       "domain-3",
       "task-3.2"
     ],
-    "correctKey": "B"
+    "correctKey": "C"
   },
   {
     "id": "aws-dva-hard-d3-8",
@@ -2499,7 +2772,7 @@
       },
       {
         "key": "B",
-        "text": "A fine-grained assertion on the synthesized template that checks the bucket's properties"
+        "text": "A fine-grained assertion on the bucket in the synthesized template"
       },
       {
         "key": "C",
@@ -2616,7 +2889,7 @@
       },
       {
         "key": "B",
-        "text": "Point the API at a qa alias of the function and repoint the alias when a version is approved"
+        "text": "Point the API at a qa alias and move the alias to each approved version"
       },
       {
         "key": "C",
@@ -2646,7 +2919,7 @@
     "conceptId": "kiro-assisted-development",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A team works with the Kiro agent in the IDE. The unit tests of a module should run automatically every time the agent saves a source file in it, and failures should be reported back to the agent without anyone typing a prompt.\n\nWhich Kiro feature should the team configure?",
+    "prompt": "A team works with the Kiro agent in the IDE. The unit tests of a module should run automatically every time the agent saves a source file in it, without anyone typing a prompt.\n\nWhich Kiro feature should the team configure?",
     "options": [
       {
         "key": "A",
@@ -2668,7 +2941,7 @@
         "explanation": "A .kiroignore file keeps files out of the agent's reach; it would hide the tests, not run them."
       }
     ],
-    "explanation": "Kiro hooks pair a trigger, such as a file save, a tool use or the end of an agent turn, with an action: a shell command or a prompt to the agent. A file-save hook that runs the test command automates the repetitive run-and-report loop. Read more: https://kiro.dev/docs/hooks/",
+    "explanation": "Kiro hooks pair a trigger, such as a file save, a tool use or the end of an agent turn, with an action: a shell command or a prompt to the agent. A file-save hook that runs the test command automates the repetitive test run. Read more: https://kiro.dev/docs/hooks/",
     "source": "original",
     "sourceRef": "https://kiro.dev/docs/hooks/",
     "reviewStatus": "draft",
@@ -2802,7 +3075,7 @@
     "conceptId": "codedeploy-deployments",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "An in-place AWS CodeDeploy deployment to Amazon EC2 fails at the ApplicationStop lifecycle event because of a bug in the stop script. The developer fixes the script and deploys a new revision, which fails at ApplicationStop with the same error.\n\nWhy does the fixed script not take effect?",
+    "prompt": "An in-place AWS CodeDeploy deployment to Amazon EC2 fails at the ApplicationStop lifecycle event because of a bug in the stop script. The developer fixes the script and deploys a new revision, which fails at ApplicationStop with the same error.\n\nWhy is the fixed script ignored?",
     "options": [
       {
         "key": "A",
@@ -2909,7 +3182,7 @@
         "text": "CodeDeployDefault.LambdaCanary10Percent10Minutes"
       }
     ],
-    "explanation": "For Lambda, CodeDeploy shifts traffic between two versions behind an alias. Canary configurations move a first share, wait, then move the rest in one step; linear configurations move equal shares at equal intervals; all-at-once moves everything immediately. Read more: https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html",
+    "explanation": "For Lambda, CodeDeploy shifts traffic between two versions behind an alias; CodeDeployDefault.LambdaCanary10Percent10Minutes sends 10 percent first and the rest 10 minutes later. Canary configurations move a first share, wait, then move the rest in one step; linear configurations move equal shares at equal intervals; all-at-once moves everything immediately. Read more: https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html",
     "reviewStatus": "draft",
@@ -2926,7 +3199,7 @@
     "conceptId": "codedeploy-deployments",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "A web application runs on AWS Elastic Beanstalk. Deployments must keep full capacity throughout, must put the new version only on newly launched instances, and must be undone quickly by removing those instances. The environment's URL must not change.\n\nWhich deployment policy meets these requirements?",
+    "prompt": "A web application runs on AWS Elastic Beanstalk. Deployments must keep full capacity throughout, must put the new version only on newly launched instances, and must be undone quickly by removing those instances. The environment's URL must stay the same.\n\nWhich deployment policy meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -3057,7 +3330,7 @@
       },
       {
         "key": "C",
-        "text": "Run the Kiro CLI in headless mode in a pipeline step, with an API key from the pipeline's secret store"
+        "text": "Run the Kiro CLI in headless mode in a pipeline step, with an API key from a secret store"
       },
       {
         "key": "D",
@@ -3075,6 +3348,123 @@
       "task-3.3"
     ],
     "correctKey": "C"
+  },
+  {
+    "id": "aws-dva-veryhard-d3-23",
+    "categoryKey": "deployment",
+    "conceptId": "api-gateway",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A team wants to expose a new deployment of its REST API in Amazon API Gateway to 10 percent of production requests, on the existing prod stage URL, compare its metrics with the current deployment, and then either promote it or remove it.\n\nWhich feature supports this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A usage plan with a lower quota",
+        "explanation": "A usage plan limits how much a client may call; it does not route requests to another deployment."
+      },
+      {
+        "key": "B",
+        "text": "A canary release on the prod stage"
+      },
+      {
+        "key": "C",
+        "text": "A second stage with its own URL",
+        "explanation": "Clients would have to call a different URL, and API Gateway does not split requests between two stages."
+      },
+      {
+        "key": "D",
+        "text": "A stage variable for the version",
+        "explanation": "A stage variable has one value for the whole stage; it cannot send a share of requests elsewhere."
+      }
+    ],
+    "explanation": "A canary release deploys a new version of the API to a stage's canary and sends it a set percentage of the stage's traffic, with separate logs and metrics. The team then promotes the canary to the stage or deletes it; the URL does not change. Read more: https://docs.aws.amazon.com/apigateway/latest/developerguide/canary-release.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/apigateway/latest/developerguide/canary-release.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dva-veryhard-d3-24",
+    "categoryKey": "deployment",
+    "conceptId": "sam-and-cloudformation",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A change to an AWS CloudFormation template will replace an Amazon DynamoDB table with a new one. The replacement must go ahead, but the old table and its data must remain in the account afterwards.\n\nWhich attribute should the developer set on the table resource?",
+    "options": [
+      {
+        "key": "A",
+        "text": "UpdateReplacePolicy: Delete",
+        "explanation": "Delete is the default behavior: CloudFormation removes the old table once the new one exists."
+      },
+      {
+        "key": "B",
+        "text": "DeletionPolicy: Retain",
+        "explanation": "DeletionPolicy applies when the resource is removed from the template or the stack is deleted, not when an update replaces it."
+      },
+      {
+        "key": "C",
+        "text": "UpdatePolicy: Retain",
+        "explanation": "UpdatePolicy controls how a few resource types, such as Auto Scaling groups, roll out updates; it has no Retain setting."
+      },
+      {
+        "key": "D",
+        "text": "UpdateReplacePolicy: Retain"
+      }
+    ],
+    "explanation": "When an update replaces a resource, CloudFormation creates the new physical resource and then deletes the old one, unless UpdateReplacePolicy says Retain (or Snapshot, for resources that support it). DeletionPolicy covers the other case: the resource leaving the stack. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatereplacepolicy.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatereplacepolicy.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dva-veryhard-d3-25",
+    "categoryKey": "deployment",
+    "conceptId": "codedeploy-deployments",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "AWS CodeDeploy shifts traffic to new versions of an AWS Lambda function. The team wants a smoke test to run against each new version before any production request reaches it, and the deployment to fail if the test fails.\n\nWhere should the test run?",
+    "options": [
+      {
+        "key": "A",
+        "text": "In a CloudWatch alarm that is attached to the deployment group",
+        "explanation": "An alarm reacts to metrics that production traffic produces; it cannot test a version before traffic arrives."
+      },
+      {
+        "key": "B",
+        "text": "In the first interval of a canary deployment configuration",
+        "explanation": "During the canary interval a share of real production requests is already served by the new version."
+      },
+      {
+        "key": "C",
+        "text": "In a function named by the AfterAllowTraffic hook of the AppSpec file",
+        "explanation": "This hook runs after traffic has been shifted, when production requests have already reached the new version."
+      },
+      {
+        "key": "D",
+        "text": "In a function named by the BeforeAllowTraffic hook of the AppSpec file"
+      }
+    ],
+    "explanation": "For Lambda deployments the AppSpec file can name validation functions for two hooks. BeforeAllowTraffic runs before any traffic is shifted to the new version, and reports success or failure to CodeDeploy; a failure stops the deployment. AfterAllowTraffic runs once shifting is complete. Read more: https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "D"
   },
   {
     "id": "aws-dva-hard-d4-1",
@@ -3096,7 +3486,7 @@
       },
       {
         "key": "C",
-        "text": "Messages become visible again while the function is still processing them"
+        "text": "Messages become visible again while they are being processed"
       },
       {
         "key": "D",
@@ -3104,7 +3494,7 @@
         "explanation": "Messages move to a dead-letter queue after repeated failed receives and are not replayed automatically."
       }
     ],
-    "explanation": "A received message is hidden for the visibility timeout. If processing takes longer, the message reappears and another invocation receives it. For a Lambda event source, set the queue's visibility timeout to at least six times the function timeout. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html",
+    "explanation": "A received message is hidden for the visibility timeout. If processing takes longer, the message becomes visible again while it is still being processed, and another invocation receives it. For a Lambda event source, set the queue's visibility timeout to at least six times the function timeout. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html",
     "reviewStatus": "draft",
@@ -3208,8 +3598,7 @@
       },
       {
         "key": "B",
-        "text": "An AWS X-Ray trace query with a filter expression for faults",
-        "explanation": "X-Ray searches traces, which exist only for instrumented and sampled requests, not log lines."
+        "text": "A CloudWatch Logs Insights query with filter and stats by bin(5m)"
       },
       {
         "key": "C",
@@ -3218,7 +3607,8 @@
       },
       {
         "key": "D",
-        "text": "A CloudWatch Logs Insights query with filter and stats by bin(5m)"
+        "text": "An AWS X-Ray trace query with a filter expression for faults",
+        "explanation": "X-Ray searches traces, which exist only for instrumented and sampled requests, not log lines."
       }
     ],
     "explanation": "Logs Insights queries existing log data on demand: filter @message like /ERROR/ | stats count(*) by bin(5m) returns the counts in seconds. Metric filters are for ongoing monitoring of future events. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html",
@@ -3230,7 +3620,7 @@
       "domain-4",
       "task-4.1"
     ],
-    "correctKey": "D"
+    "correctKey": "B"
   },
   {
     "id": "aws-dva-easy-d4-5",
@@ -3242,22 +3632,22 @@
     "options": [
       {
         "key": "A",
+        "text": "The stack's drift status, at the resources that are reported as modified",
+        "explanation": "Drift compares live resources with the template after deployment and does not explain a failed creation."
+      },
+      {
+        "key": "B",
         "text": "The stack's outputs, at the values that the template exports to other stacks",
         "explanation": "Outputs are values of a successfully created stack; a rolled-back stack has none and they hold no errors."
       },
       {
-        "key": "B",
+        "key": "C",
         "text": "The stack's events, at the earliest CREATE_FAILED entry and its status reason"
       },
       {
-        "key": "C",
+        "key": "D",
         "text": "The stack's template, at the Metadata section of each declared resource",
         "explanation": "Metadata is static information written by the template author; it records nothing about a deployment."
-      },
-      {
-        "key": "D",
-        "text": "The stack's drift status, at the resources that are reported as modified",
-        "explanation": "Drift compares live resources with the template after deployment and does not explain a failed creation."
       }
     ],
     "explanation": "Stack events record each resource's state changes with a status reason. The first CREATE_FAILED event names the resource that caused the rollback and usually carries the service's error message; later failures are often just cancellations that follow from it. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/troubleshooting.html",
@@ -3269,7 +3659,7 @@
       "domain-4",
       "task-4.1"
     ],
-    "correctKey": "B"
+    "correctKey": "C"
   },
   {
     "id": "aws-dva-hard-d4-6",
@@ -3394,7 +3784,7 @@
     "conceptId": "cloudwatch-metrics-alarms",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "A busy AWS Lambda function must publish several business metrics with dimensions on each invocation. Calling PutMetricData during the invocation adds latency and is sometimes throttled. The team does not want to maintain a filter definition for every metric.\n\nWhich solution meets these requirements?",
+    "prompt": "A busy AWS Lambda function must publish several business metrics with dimensions on each invocation. Calling PutMetricData during the invocation adds latency and is sometimes throttled. The team refuses to maintain a filter definition for every metric.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -3452,7 +3842,7 @@
       },
       {
         "key": "D",
-        "text": "Install the CloudWatch agent on the instances to publish memory metrics"
+        "text": "Install the CloudWatch agent on the instances for memory metrics"
       }
     ],
     "explanation": "EC2 publishes metrics that the hypervisor can see. Memory and disk usage live inside the guest operating system, so they are collected by the CloudWatch agent (or sent by the application with PutMetricData) as custom metrics. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
@@ -3472,29 +3862,29 @@
     "conceptId": "cloudwatch-metrics-alarms",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A team wants a message in its chat channel and by email whenever an execution of its AWS CodePipeline pipeline fails. No one should have to watch the console.\n\nWhich solution meets this requirement?",
+    "prompt": "A team wants an email to its on-call address whenever an execution of its AWS CodePipeline pipeline fails. No one should have to watch the console.\n\nWhich solution meets this requirement?",
     "options": [
       {
         "key": "A",
-        "text": "An AWS Config rule that marks the pipeline as noncompliant after a failed execution",
-        "explanation": "Config evaluates resource configuration, not the outcome of pipeline executions."
-      },
-      {
-        "key": "B",
-        "text": "An AWS CloudTrail trail that delivers the pipeline's API calls to an Amazon S3 bucket",
-        "explanation": "A trail stores API activity in files; nobody is notified, and execution state changes are not API calls."
-      },
-      {
-        "key": "C",
         "text": "An Amazon SQS queue that the pipeline's final stage writes a message to on success",
         "explanation": "A final stage runs only when everything before it succeeded, so failures would never be reported."
       },
       {
+        "key": "B",
+        "text": "An Amazon EventBridge rule for failed executions that targets an Amazon SNS topic"
+      },
+      {
+        "key": "C",
+        "text": "An AWS CloudTrail trail that delivers the pipeline's API calls to an Amazon S3 bucket",
+        "explanation": "A trail stores API activity in files; nobody is notified, and execution state changes are not API calls."
+      },
+      {
         "key": "D",
-        "text": "An Amazon EventBridge rule for failed pipeline executions that targets an Amazon SNS topic"
+        "text": "An AWS Config rule that marks the pipeline as noncompliant after a failed execution",
+        "explanation": "Config evaluates resource configuration, not the outcome of pipeline executions."
       }
     ],
-    "explanation": "CodePipeline emits events to EventBridge when an execution, stage or action changes state. A rule that matches the FAILED state can send the event to an SNS topic, which fans out to email and chat integrations. CodePipeline notification rules set up the same path. Read more: https://docs.aws.amazon.com/codepipeline/latest/userguide/detect-state-changes-cloudwatch-events.html",
+    "explanation": "CodePipeline emits events to EventBridge when an execution, stage or action changes state. A rule that matches the FAILED state can send the event to an SNS topic, which delivers it to its email subscribers. CodePipeline notification rules set up the same path. Read more: https://docs.aws.amazon.com/codepipeline/latest/userguide/detect-state-changes-cloudwatch-events.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/codepipeline/latest/userguide/detect-state-changes-cloudwatch-events.html",
     "reviewStatus": "draft",
@@ -3503,7 +3893,7 @@
       "domain-4",
       "task-4.2"
     ],
-    "correctKey": "D"
+    "correctKey": "B"
   },
   {
     "id": "aws-dva-hard-d4-12",
@@ -3511,7 +3901,7 @@
     "conceptId": "xray-tracing",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "Active tracing with AWS X-Ray is enabled on an AWS Lambda function. Traces show the function's own segment, but the function's calls to Amazon DynamoDB and to an external HTTP API do not appear, so their latency cannot be seen.\n\nWhat should the developer do?",
+    "prompt": "Active tracing with AWS X-Ray is enabled on an AWS Lambda function. Traces show the function's own segment, but the function's calls to Amazon DynamoDB and to an external HTTP API are missing, so their latency cannot be seen.\n\nWhat should the developer do?",
     "options": [
       {
         "key": "A",
@@ -3520,7 +3910,7 @@
       },
       {
         "key": "B",
-        "text": "Instrument the AWS SDK and HTTP clients in the function code with the X-Ray SDK or OpenTelemetry"
+        "text": "Instrument the function's AWS SDK and HTTP clients with the X-Ray SDK or OpenTelemetry"
       },
       {
         "key": "C",
@@ -3564,12 +3954,12 @@
       },
       {
         "key": "C",
-        "text": "As an annotation on the segment"
+        "text": "As a subsegment name",
+        "explanation": "A subsegment name describes a unit of work; naming subsegments after a tier distorts the trace's structure."
       },
       {
         "key": "D",
-        "text": "As a subsegment name",
-        "explanation": "A subsegment name describes a unit of work; naming subsegments after a tier distorts the trace's structure."
+        "text": "As an annotation on the segment"
       }
     ],
     "explanation": "Annotations are key-value pairs that X-Ray indexes for use in filter expressions and trace groups, for example annotation.tier = \"premium\". Metadata can hold any object for display but is not searchable. Read more: https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html",
@@ -3581,7 +3971,7 @@
       "domain-4",
       "task-4.2"
     ],
-    "correctKey": "C"
+    "correctKey": "D"
   },
   {
     "id": "aws-dva-hard-d4-14",
@@ -3632,22 +4022,22 @@
     "options": [
       {
         "key": "A",
-        "text": "Configure reserved concurrency on the function for the peak period",
-        "explanation": "Reserved concurrency guarantees and caps how many executions can run; the environments are still created on demand."
-      },
-      {
-        "key": "B",
         "text": "Configure a longer function timeout for the first requests of the day",
         "explanation": "A longer timeout lets a slow request finish; it does not make it faster."
       },
       {
+        "key": "B",
+        "text": "Configure reserved concurrency on the function for the peak period",
+        "explanation": "Reserved concurrency guarantees and caps how many executions can run; the environments are still created on demand."
+      },
+      {
         "key": "C",
-        "text": "Configure a dead-letter queue for requests that take too long",
-        "explanation": "A dead-letter queue keeps failed asynchronous events; it does nothing for start-up latency."
+        "text": "Configure provisioned concurrency on a function alias for the peak period"
       },
       {
         "key": "D",
-        "text": "Configure provisioned concurrency on a function alias for the peak period"
+        "text": "Configure a dead-letter queue for requests that take too long",
+        "explanation": "A dead-letter queue keeps failed asynchronous events; it does nothing for start-up latency."
       }
     ],
     "explanation": "Provisioned concurrency keeps a set number of execution environments initialized and ready to respond. It is set on a version or alias and can follow a schedule through Application Auto Scaling for predictable peaks. Read more: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
@@ -3659,7 +4049,7 @@
       "domain-4",
       "task-4.3"
     ],
-    "correctKey": "D"
+    "correctKey": "C"
   },
   {
     "id": "aws-dva-veryhard-d4-16",
@@ -3756,22 +4146,22 @@
     "options": [
       {
         "key": "A",
-        "text": "Set the queue's visibility timeout to 20 seconds",
-        "explanation": "The visibility timeout hides a message after it is received; it does not make a receive call wait for one."
+        "text": "Set the queue's message retention to 20 minutes",
+        "explanation": "Retention is how long unconsumed messages are kept; it has no effect on empty receives."
       },
       {
         "key": "B",
+        "text": "Set the queue's default visibility timeout to 20 seconds",
+        "explanation": "The visibility timeout hides a message after it is received; it does not make a receive call wait for one."
+      },
+      {
+        "key": "C",
         "text": "Set the queue's delivery delay to 20 seconds",
         "explanation": "A delivery delay postpones when new messages become available, which gives polls even less to return."
       },
       {
-        "key": "C",
-        "text": "Set the queue's receive message wait time to 20 seconds"
-      },
-      {
         "key": "D",
-        "text": "Set the queue's message retention to 20 minutes",
-        "explanation": "Retention is how long unconsumed messages are kept; it has no effect on empty receives."
+        "text": "Set the queue's receive message wait time to 20 seconds"
       }
     ],
     "explanation": "With long polling, ReceiveMessage waits up to the wait time (at most 20 seconds) for a message to arrive before it returns, so idle queues produce far fewer empty responses and requests. It is set on the queue or on each call with WaitTimeSeconds. Read more: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html",
@@ -3783,7 +4173,7 @@
       "domain-4",
       "task-4.3"
     ],
-    "correctKey": "C"
+    "correctKey": "D"
   },
   {
     "id": "aws-dva-easy-d4-19",
@@ -3912,13 +4302,12 @@
     "options": [
       {
         "key": "A",
-        "text": "AWS X-Ray",
-        "explanation": "X-Ray shows where time is spent within traced requests; it does not recommend memory settings."
+        "text": "AWS Compute Optimizer"
       },
       {
         "key": "B",
-        "text": "AWS Cost Explorer",
-        "explanation": "Cost Explorer reports and forecasts spending; it does not judge whether a function's memory fits its workload."
+        "text": "AWS X-Ray",
+        "explanation": "X-Ray shows where time is spent within traced requests; it does not recommend memory settings."
       },
       {
         "key": "C",
@@ -3927,7 +4316,8 @@
       },
       {
         "key": "D",
-        "text": "AWS Compute Optimizer"
+        "text": "AWS Cost Explorer",
+        "explanation": "Cost Explorer reports and forecasts spending; it does not judge whether a function's memory fits its workload."
       }
     ],
     "explanation": "Compute Optimizer uses machine learning on historical utilization metrics to classify Lambda functions as optimized or not and to recommend memory sizes with the projected cost and duration. It does the same for EC2 instances, Auto Scaling groups, EBS volumes and ECS services on Fargate. Read more: https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-lambda-recommendations.html",
@@ -3939,6 +4329,123 @@
       "domain-4",
       "task-4.3"
     ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dva-veryhard-d4-23",
+    "categoryKey": "troubleshooting",
+    "conceptId": "api-gateway",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A REST API in Amazon API Gateway with an AWS Lambda proxy integration returns HTTP 502 for every request. The function's logs show that each invocation finishes without an error and returns the object {\"orderId\": 42}.\n\nWhat is the cause?",
+    "options": [
+      {
+        "key": "A",
+        "text": "The function's timeout is longer than the integration timeout that API Gateway applies",
+        "explanation": "A function that outlasts the integration timeout produces a 504, and these invocations finish normally."
+      },
+      {
+        "key": "B",
+        "text": "The function's resource-based policy lacks a statement that lets API Gateway invoke it",
+        "explanation": "Without that permission the function would not run at all, and the logs show that it does."
+      },
+      {
+        "key": "C",
+        "text": "The function's return value lacks the statusCode and string body that the integration expects"
+      },
+      {
+        "key": "D",
+        "text": "The function's execution role lacks the permission to return a response to API Gateway",
+        "explanation": "The execution role governs calls the function makes; returning a result needs no permission."
+      }
+    ],
+    "explanation": "A Lambda proxy integration requires the function to return an object with statusCode, optional headers, and a body that is a string (for example, serialized JSON). Any other shape makes API Gateway answer 502 Bad Gateway with a malformed proxy response error in its execution logs. Read more: https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dva-veryhard-d4-24",
+    "categoryKey": "troubleshooting",
+    "conceptId": "lambda-performance",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An AWS Lambda function processes an Amazon SQS queue, which is its sole trigger. To protect a downstream API, the developer set reserved concurrency of 10 on the function. Under load, messages now reach the dead-letter queue although the function never failed on them.\n\nWhich change keeps the limit of 10 and stops these messages from being lost to the dead-letter queue?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Set the batch size of the event source mapping to 1 so that each invocation handles one message",
+        "explanation": "Smaller batches mean more invocations for the same messages, which are throttled even more often."
+      },
+      {
+        "key": "B",
+        "text": "Set provisioned concurrency of 10 on the function's alias in addition to the reserved concurrency",
+        "explanation": "Provisioned concurrency prepares environments; the pollers still deliver more batches than the function may run."
+      },
+      {
+        "key": "C",
+        "text": "Set the function's timeout to a lower value so that each invocation frees its slot sooner",
+        "explanation": "A shorter timeout cuts off slow invocations, which then fail and return their messages to the queue as well."
+      },
+      {
+        "key": "D",
+        "text": "Set a maximum concurrency of 10 on the event source mapping in place of the reserved concurrency"
+      }
+    ],
+    "explanation": "With reserved concurrency, the SQS pollers keep sending batches; throttled batches go back to the queue, and each return counts toward maxReceiveCount, so untouched messages end up in the dead-letter queue. Maximum concurrency on the event source mapping limits how many concurrent invocations the mapping starts, so nothing is throttled. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-4",
+      "task-4.3"
+    ],
     "correctKey": "D"
+  },
+  {
+    "id": "aws-dva-veryhard-d4-25",
+    "categoryKey": "troubleshooting",
+    "conceptId": "xray-tracing",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An AWS X-Ray trace of a slow request shows an AWS Lambda function making 100 Amazon DynamoDB GetItem calls one after another, each taking about 8 ms, with no throttling. Together they account for most of the response time.\n\nWhich change removes this bottleneck?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Fetch the items with ConsistentRead enabled",
+        "explanation": "Strongly consistent reads return the latest data at a higher cost; there are still 100 sequential round trips."
+      },
+      {
+        "key": "B",
+        "text": "Fetch the items with BatchGetItem requests"
+      },
+      {
+        "key": "C",
+        "text": "Raise the table's provisioned read capacity",
+        "explanation": "The trace shows no throttling, so capacity is not what limits the calls."
+      },
+      {
+        "key": "D",
+        "text": "Raise the function's reserved concurrency",
+        "explanation": "Concurrency adds parallel invocations; within one invocation the 100 calls still run in sequence."
+      }
+    ],
+    "explanation": "The trace shows a chatty access pattern: time is spent on network round trips, not in DynamoDB. BatchGetItem returns up to 100 items (16 MB) in one request, retrying any unprocessed keys, so 100 round trips become one. Issuing the calls in parallel is the other option. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dva-c03",
+      "domain-4",
+      "task-4.3"
+    ],
+    "correctKey": "B"
   }
 ]
