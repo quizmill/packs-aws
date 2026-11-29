@@ -10,7 +10,7 @@ learning pack, deployed as its own installable practice app.
 | [`aws-saa`](aws-saa) | Solutions Architect – Associate (SAA-C03) | | free bank |
 | [`aws-aif`](aws-aif) | AI Practitioner (AIF-C01) | [aws-aif.quizmill.dev](https://aws-aif.quizmill.dev) | 30-question sample of the full bank |
 | [`aws-arch-pro`](aws-arch-pro) | Solutions Architect – Professional (SAP-C02) | [aws-arch-pro.quizmill.dev](https://aws-arch-pro.quizmill.dev) | free bank |
-| [`aws-dva`](aws-dva) | Developer – Associate (DVA-C03) | | free bank |
+| [`aws-dva`](aws-dva) | Developer – Associate (DVA-C03) | | original question bank, edited here |
 
 These packs are unofficial and not affiliated with or endorsed by AWS. Each
 pack carries its own `README.md`, and its own `LICENSE` and `NOTICE.md`
