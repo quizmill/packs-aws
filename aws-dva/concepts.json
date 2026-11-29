@@ -16,10 +16,10 @@
   {
     "id": "lambda-invocation-and-errors",
     "title": "Lambda invocation types and error handling",
-    "body": "How a function is invoked decides who waits and who retries.\n\n- Synchronous (RequestResponse): the caller waits for the result and handles errors itself. API Gateway invokes this way.\n- Asynchronous (Event): Lambda queues the event, returns 202, and retries twice on error. S3, SNS and EventBridge invoke this way.\n- After the retries, an on-failure destination receives the event together with the error and response; a dead-letter queue receives the event only.\n- A function runs for at most 15 minutes. Longer work goes behind a queue or into AWS Step Functions, with the client polling or being notified.\n\nRead more: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html",
+    "body": "How a function is invoked decides who waits and who retries.\n\n- Synchronous (RequestResponse): the caller waits for the result and handles errors itself. API Gateway invokes this way.\n- Asynchronous (Event): Lambda queues the event, returns 202, and retries twice on error. S3, SNS and EventBridge invoke this way.\n- After the retries, an on-failure destination receives the event together with the function's response and error context; a dead-letter queue receives the event with just an error code and a truncated message.\n- A function runs for at most 15 minutes. Longer work goes behind a queue or into AWS Step Functions, with the client polling or being notified.\n\nRead more: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html",
     "commonMistakes": [
       "Waiting synchronously for a call whose result is not used.",
-      "Expecting a dead-letter queue to carry the error details: that is what destinations add.",
+      "Expecting a dead-letter queue to carry the function's response or stack trace: that is what destinations add.",
       "Raising a timeout to fit work that exceeds the 15-minute limit."
     ],
     "tags": [

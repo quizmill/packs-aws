@@ -438,8 +438,8 @@
     "options": [
       {
         "key": "A",
-        "text": "Add an S3 Lifecycle rule for the uploads/ prefix that starts an AWS Lambda function",
-        "explanation": "Lifecycle rules transition or expire objects; they cannot invoke a function."
+        "text": "Send the bucket's object-created events to an Amazon SQS queue and filter the keys in a consumer",
+        "explanation": "This works, but it adds a queue and filtering code to run and maintain, and the consumer handles events for objects that should be left alone."
       },
       {
         "key": "B",
@@ -714,17 +714,17 @@
     "conceptId": "lambda-performance",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "An AWS Lambda function writes to a database that accepts at most 50 connections. During a traffic spike the function scales to hundreds of concurrent executions and the database refuses connections. Other functions in the account must keep their capacity.\n\nWhich configuration protects the database?",
+    "prompt": "An AWS Lambda function behind an Amazon API Gateway REST API writes to a database that accepts at most 50 connections. During a traffic spike the function scales to hundreds of concurrent executions and the database refuses connections. Other functions in the account must keep their capacity.\n\nWhich configuration protects the database?",
     "options": [
       {
         "key": "A",
-        "text": "Set the function timeout to 50 seconds",
-        "explanation": "A timeout limits how long one invocation runs, not how many run at the same time."
+        "text": "Set a maximum concurrency of 50 on the function's event source mapping",
+        "explanation": "Maximum concurrency on an event source mapping applies to functions that poll an Amazon SQS queue; this function is invoked by API Gateway."
       },
       {
         "key": "B",
-        "text": "Set the function's memory to 512 MB",
-        "explanation": "Memory changes the CPU and cost of each invocation and has no effect on the number of concurrent executions."
+        "text": "Set a throttling rate of 50 requests per second on the API's stage",
+        "explanation": "A request rate is not a concurrency limit: at 50 requests per second, invocations that run longer than a second overlap and open more than 50 connections."
       },
       {
         "key": "C",
@@ -736,7 +736,7 @@
         "text": "Set reserved concurrency of 50 on the function"
       }
     ],
-    "explanation": "Reserved concurrency is both a guarantee and a ceiling: the function can never exceed 50 concurrent executions, and that capacity is set aside from the account pool. Provisioned concurrency is about start-up latency, not a limit. Read more: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html",
+    "explanation": "Reserved concurrency is both a guarantee and a ceiling: the function can never exceed 50 concurrent executions, and that capacity is set aside from the account pool. Provisioned concurrency is about start-up latency, not a limit, and an API throttling rate counts requests per second, not executions in flight. Read more: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html",
     "reviewStatus": "draft",
@@ -753,7 +753,7 @@
     "conceptId": "lambda-invocation-and-errors",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "Amazon S3 invokes an AWS Lambda function asynchronously. Some events still fail after Lambda's retries. The team wants a record of each failed event that includes the error details together with the original request, with no change to the function code.\n\nWhich configuration meets these requirements?",
+    "prompt": "Amazon S3 invokes an AWS Lambda function asynchronously. Some events still fail after Lambda's retries. The team wants a record of each failed event that contains the original request payload and the function's full error response, including the stack trace, with no change to the function code.\n\nWhich configuration meets these requirements?",
     "options": [
       {
         "key": "A",
@@ -763,7 +763,7 @@
       {
         "key": "B",
         "text": "A dead-letter queue that is set in the function's configuration",
-        "explanation": "A function's dead-letter queue receives the event content only, without the response or error details."
+        "explanation": "A function's dead-letter queue receives the event with an error code and a truncated error message as message attributes, without the function's response or stack trace."
       },
       {
         "key": "C",
@@ -775,7 +775,7 @@
         "explanation": "A metric filter turns matching log lines into a number; it keeps neither the event nor the error for each failure."
       }
     ],
-    "explanation": "For asynchronous invocations, an on-failure destination (SQS, SNS, Lambda, EventBridge or S3) receives an invocation record with the request payload, the response and the error context once retries are exhausted. A dead-letter queue is the older mechanism and carries only the event. Read more: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html",
+    "explanation": "For asynchronous invocations, an on-failure destination (SQS, SNS, Lambda, EventBridge or S3) receives an invocation record with the request payload, the response and the error context once retries are exhausted. A dead-letter queue is the older mechanism: it carries the event plus an error code and a truncated message in attributes, without the response payload. Read more: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html",
     "reviewStatus": "draft",
@@ -881,13 +881,13 @@
     "options": [
       {
         "key": "A",
-        "text": "Enable DynamoDB Streams with a 24-hour retention so that expired items leave the table after one day",
-        "explanation": "A stream is a change log that keeps records for 24 hours; it does not remove items from the table."
+        "text": "Add a global secondary index on expiresAt and query it with a condition that skips expired sessions",
+        "explanation": "An index can keep expired sessions out of query results, but the items stay in the table and nothing removes them."
       },
       {
         "key": "B",
-        "text": "Enable point-in-time recovery and restore the table each night to a state without the expired items",
-        "explanation": "Point-in-time recovery restores to a new table for recovery purposes; it is not a way to expire individual items."
+        "text": "Process the table's stream with an AWS Lambda function that deletes each item once it has expired",
+        "explanation": "A stream delivers a record when an item is written, not when its time passes, and each DeleteItem call consumes write capacity."
       },
       {
         "key": "C",
@@ -934,7 +934,7 @@
       },
       {
         "key": "D",
-        "text": "An S3 Lifecycle rule that transitions objects to S3 Glacier Deep Archive after 30 days and expires them after 365",
+        "text": "An S3 Lifecycle rule that transitions objects to S3 Glacier Deep Archive after 30 days and expires them after 365 days",
         "explanation": "Deep Archive retrievals take hours, which breaks the millisecond access requirement."
       }
     ],
@@ -1349,8 +1349,8 @@
     "options": [
       {
         "key": "A",
-        "text": "An AWS STS GetSessionToken call",
-        "explanation": "GetSessionToken issues temporary credentials to an existing IAM user; it has no sign-up, social sign-in or JWTs."
+        "text": "An Amazon API Gateway Lambda authorizer",
+        "explanation": "A Lambda authorizer checks a token that a request carries; it offers no sign-up or sign-in and issues no tokens."
       },
       {
         "key": "B",
@@ -1359,8 +1359,8 @@
       },
       {
         "key": "C",
-        "text": "An IAM user for each app user",
-        "explanation": "IAM users are for people and workloads that manage AWS resources, not for the end users of an application."
+        "text": "An AWS IAM Identity Center instance",
+        "explanation": "IAM Identity Center gives a workforce single sign-on to AWS accounts and business applications; it is not a sign-up directory for an app's customers."
       },
       {
         "key": "D",
@@ -1558,8 +1558,8 @@
       },
       {
         "key": "D",
-        "text": "Have the backend make the object public and schedule a job that makes it private again",
-        "explanation": "For 15 minutes anyone with the link, or who guesses the key, can read the object, and a failed job leaves it public."
+        "text": "Have the browser obtain credentials from an Amazon Cognito identity pool role that can read the bucket",
+        "explanation": "Credentials for a role that can read the bucket would expose every customer's invoices, not one object for 15 minutes."
       }
     ],
     "explanation": "A presigned URL carries a signature made with the signer's credentials for one operation on one object, and an expiry time. Anyone holding the URL can perform that operation until it expires, with the signer's permissions, and the bucket stays private. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html",
@@ -1708,8 +1708,8 @@
       },
       {
         "key": "C",
-        "text": "An IAM user in account B whose access keys are stored in AWS Secrets Manager in account A",
-        "explanation": "Access keys of an IAM user are long-term credentials, which the requirement excludes."
+        "text": "A resource-based policy on the table in account B that allows the role in account A to read it",
+        "explanation": "A table policy would grant the access directly, bypassing the role in account B that the application has to use."
       },
       {
         "key": "D",
@@ -1789,8 +1789,8 @@
       },
       {
         "key": "B",
-        "text": "Create an asymmetric key in AWS KMS for the domain and attach the public key to the load balancer's listener",
-        "explanation": "A KMS key pair is not an X.509 certificate, and a listener cannot use a KMS key."
+        "text": "Buy a certificate from a public certificate authority, import it into AWS Certificate Manager and attach it",
+        "explanation": "Browsers trust it, but ACM does not renew imported certificates: someone has to obtain and import a new one before it expires."
       },
       {
         "key": "C",
@@ -1803,7 +1803,7 @@
         "explanation": "A self-signed certificate is not trusted by browsers, and imported certificates are not renewed by ACM."
       }
     ],
-    "explanation": "ACM issues public certificates at no charge for use with integrated services such as Elastic Load Balancing, CloudFront and API Gateway. With DNS validation, ACM renews the certificate automatically for as long as the validation record stays in place. Read more: https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
+    "explanation": "ACM issues public certificates at no charge for use with integrated services such as Elastic Load Balancing, CloudFront and API Gateway. With DNS validation, ACM renews the certificate automatically for as long as the validation record stays in place; a certificate that was imported has to be replaced by hand. Read more: https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
     "reviewStatus": "draft",
@@ -1829,13 +1829,13 @@
       },
       {
         "key": "B",
-        "text": "AWS Secrets Manager, with one generated secret for each service",
-        "explanation": "Secrets Manager stores and rotates secrets; a generated secret is not a certificate that a TLS peer can verify."
+        "text": "AWS Certificate Manager, with certificates imported from a public CA",
+        "explanation": "A public certificate authority issues certificates for names whose public domain control can be proven, so there is nothing to import for these names."
       },
       {
         "key": "C",
-        "text": "AWS KMS, with an asymmetric key pair created for each service",
-        "explanation": "KMS manages keys and signs data; it does not issue X.509 certificates with a chain of trust."
+        "text": "AWS IAM, with a server certificate uploaded for each service",
+        "explanation": "IAM can store server certificates that were obtained elsewhere; it does not issue them."
       },
       {
         "key": "D",
@@ -2033,11 +2033,11 @@
       },
       {
         "key": "D",
-        "text": "AWS KMS, with a customer managed key as the bucket's default encryption",
-        "explanation": "Encryption protects the objects at rest but reveals nothing about which ones hold PII."
+        "text": "Amazon GuardDuty, with S3 Protection enabled for the account",
+        "explanation": "GuardDuty S3 Protection detects suspicious access to buckets from their data events; it does not classify what the objects contain."
       }
     ],
-    "explanation": "Macie uses managed and custom data identifiers to discover sensitive data such as PII in S3 objects, through scheduled or one-time discovery jobs, and reports findings per object. Access logging and encryption protect data without identifying it. Read more: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
+    "explanation": "Macie uses managed and custom data identifiers to discover sensitive data such as PII in S3 objects, through scheduled or one-time discovery jobs, and reports findings per object. Access logging and threat detection watch how the data is used without identifying what it is. Read more: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
     "reviewStatus": "draft",
@@ -2140,8 +2140,8 @@
       },
       {
         "key": "B",
-        "text": "An Amazon CloudFront distribution in front of Bedrock",
-        "explanation": "CloudFront is a content delivery network for web content and is reached over the internet."
+        "text": "An AWS Transit Gateway attachment for the subnets",
+        "explanation": "A transit gateway routes traffic between VPCs and on-premises networks; by itself it gives the subnets no private path to the Bedrock API."
       },
       {
         "key": "C",
@@ -2313,8 +2313,8 @@
       },
       {
         "key": "D",
-        "text": "Lower the temperature of the agent's foundation model to zero",
-        "explanation": "Temperature changes how varied the model's output is; it does not add an approval step."
+        "text": "Limit lambda:InvokeFunction in the agent's service role to that function",
+        "explanation": "The service role decides which functions the agent may invoke, not whether the end user has agreed to a particular call."
       }
     ],
     "explanation": "With user confirmation enabled on an action, the agent returns the proposed call to the application instead of running it, and the user chooses CONFIRM or DENY. This keeps a human in the loop for sensitive actions and limits the damage of an injected instruction. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/agents-userconfirmation.html",
@@ -2391,8 +2391,8 @@
       },
       {
         "key": "D",
-        "text": "A trust policy on the bucket in account B that lets the role in account A assume it",
-        "explanation": "Trust policies belong to IAM roles; a bucket cannot be assumed."
+        "text": "A statement in an AWS KMS key policy in account B that allows kms:Decrypt for the role",
+        "explanation": "Objects with SSE-S3 are decrypted by Amazon S3 with keys that it manages, so no KMS key policy takes part in the request."
       }
     ],
     "explanation": "For cross-account access, both accounts must allow the request: the resource-based policy in the resource's account and an identity-based policy in the caller's account. Within one account, either one is enough. Here only the bucket policy grants access. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html",
@@ -2469,8 +2469,8 @@
       },
       {
         "key": "D",
-        "text": "Shorten the rotation schedule so that the password changes more often",
-        "explanation": "More frequent rotation makes the cached password stale more often."
+        "text": "Enable Lambda SnapStart so that the password is read again on each restore",
+        "explanation": "SnapStart restores a snapshot taken after initialization, so the password that was read before the snapshot is carried into each restored environment."
       }
     ],
     "explanation": "A cached secret needs a refresh path: a time to live, plus a refetch when the database rejects the credentials. The AWS Parameters and Secrets Lambda Extension and the Secrets Manager caching libraries provide a TTL cache, so most invocations make no call to Secrets Manager. Read more: https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets_lambda.html",
@@ -2615,8 +2615,8 @@
       },
       {
         "key": "B",
-        "text": "A source action on an Amazon S3 bucket that a developer uploads a zip of the branch to",
-        "explanation": "A manual upload does not start the pipeline on each push and depends on someone remembering to do it."
+        "text": "A source action on an AWS CodeCommit repository that a scheduled job mirrors from GitHub",
+        "explanation": "The mirror job has to authenticate to GitHub with a stored token or key, and the pipeline starts when the job runs rather than on the push."
       },
       {
         "key": "C",
@@ -2625,11 +2625,11 @@
       },
       {
         "key": "D",
-        "text": "A build action whose buildspec clones the repository with a token from an environment variable",
-        "explanation": "The token would sit in build configuration, which the policy forbids, and nothing starts the pipeline on a push."
+        "text": "A GitHub (via OAuth app) source action with a webhook on the GitHub repository",
+        "explanation": "This older action starts on pushes but authenticates with an OAuth or personal access token that is kept for the pipeline, which the policy forbids."
       }
     ],
-    "explanation": "A connection (AWS CodeConnections, formerly CodeStar Connections) authorizes AWS to reach a third-party provider such as GitHub through an installed app, without a stored token. A CodePipeline source action that uses it starts the pipeline on pushes to the configured branch. Read more: https://docs.aws.amazon.com/codepipeline/latest/userguide/connections-github.html",
+    "explanation": "A connection (AWS CodeConnections, formerly CodeStar Connections) authorizes AWS to reach a third-party provider such as GitHub through an installed app, without a stored token. A CodePipeline source action that uses it starts the pipeline on pushes to the configured branch. The older GitHub (via OAuth app) action also reacts to pushes, but through a stored token. Read more: https://docs.aws.amazon.com/codepipeline/latest/userguide/connections-github.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/codepipeline/latest/userguide/connections-github.html",
     "reviewStatus": "draft",
@@ -2893,8 +2893,8 @@
       },
       {
         "key": "C",
-        "text": "Point the API at a function URL and update the URL's auth type for each release",
-        "explanation": "A function URL is an HTTPS endpoint for a function or alias; its auth type does not select a version."
+        "text": "Point the API at a qa alias that splits traffic evenly between the two newest versions",
+        "explanation": "Weighted routing sends part of the traffic to each version, so half of QA's calls would reach a release that is not the approved one."
       },
       {
         "key": "D",
@@ -2937,8 +2937,8 @@
       },
       {
         "key": "D",
-        "text": "A .kiroignore file that lists the module's test directory and fixtures",
-        "explanation": "A .kiroignore file keeps files out of the agent's reach; it would hide the tests, not run them."
+        "text": "A hook with a post-task trigger and a command action that runs the tests",
+        "explanation": "A Post Task Execution hook fires when a spec task completes, which can be after many saves or after none."
       }
     ],
     "explanation": "Kiro hooks pair a trigger, such as a file save, a tool use or the end of an agent turn, with an action: a shell command or a prompt to the agent. A file-save hook that runs the test command automates the repetitive test run. Read more: https://kiro.dev/docs/hooks/",
@@ -3277,29 +3277,29 @@
     "conceptId": "ci-cd-pipeline",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "A team releases version 2.3.0 from the main branch of its Git repository. Months later the team must be able to check out and rebuild exactly the commit that was released, although main has moved on.\n\nWhich source control feature should mark the release?",
+    "prompt": "A team releases version 2.3.0 from the main branch of its AWS CodeCommit repository. Months later the team must be able to check out and rebuild exactly the commit that was released, although main has moved on.\n\nWhich marker for the release keeps referring to that one commit and can be checked out by name?",
     "options": [
       {
         "key": "A",
-        "text": "A branch named v2.3.0 that tracks main",
-        "explanation": "A branch is a moving pointer; new commits or merges would change what v2.3.0 refers to."
+        "text": "A branch named v2.3.0 created at the released commit",
+        "explanation": "A branch is a moving pointer: a later commit or merge to it changes what v2.3.0 refers to."
       },
       {
         "key": "B",
-        "text": "A pull request that is titled v2.3.0",
-        "explanation": "A pull request records a proposed merge; it is not a stable reference to one commit."
+        "text": "The ID of the pipeline execution that built the release",
+        "explanation": "An execution's history shows the commit it built for as long as the history is kept, but it is not a reference in the repository that can be checked out."
       },
       {
         "key": "C",
-        "text": "A commit message that mentions v2.3.0",
-        "explanation": "A message can be searched for but is not a reference that can be checked out by name, and it can be repeated."
+        "text": "A second repository holding a copy of the released code",
+        "explanation": "A copy can be rebuilt, but it is a separate repository to keep for every release and no longer names a commit in the original one."
       },
       {
         "key": "D",
         "text": "A tag named v2.3.0 on the released commit"
       }
     ],
-    "explanation": "A Git tag is a named reference to one commit and is not expected to move, which makes it the usual marker for a release. Branches are for ongoing lines of work and advance with each commit. Read more: https://docs.aws.amazon.com/codecommit/latest/userguide/how-to-create-tag.html",
+    "explanation": "A Git tag is a named reference to one commit and is not expected to move, which makes it the usual marker for a release. Branches are for ongoing lines of work and advance with each commit; pipeline history and copies sit outside the repository. Read more: https://docs.aws.amazon.com/codecommit/latest/userguide/how-to-create-tag.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/codecommit/latest/userguide/how-to-create-tag.html",
     "reviewStatus": "draft",
@@ -3320,8 +3320,8 @@
     "options": [
       {
         "key": "A",
-        "text": "Open the repository in the Kiro IDE on a build host and add a hook that reviews each file on save",
-        "explanation": "The IDE is an interactive desktop application; a hook there reacts to a developer's session, not to a pipeline run."
+        "text": "Run the Kiro CLI's interactive chat in a pipeline step and pipe the pull request's diff to its input",
+        "explanation": "An interactive session expects a terminal and stops to ask for approval of tool calls, and nobody is there to answer."
       },
       {
         "key": "B",
@@ -3416,7 +3416,7 @@
         "text": "UpdateReplacePolicy: Retain"
       }
     ],
-    "explanation": "When an update replaces a resource, CloudFormation creates the new physical resource and then deletes the old one, unless UpdateReplacePolicy says Retain (or Snapshot, for resources that support it). DeletionPolicy covers the other case: the resource leaving the stack. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatereplacepolicy.html",
+    "explanation": "When an update replaces a resource, CloudFormation creates the new physical resource and then deletes the old one, unless UpdateReplacePolicy says Retain (or Snapshot, for resources that support it). With Retain, the old table and its data stay in the account, no longer managed by the stack. DeletionPolicy covers the other case: the resource leaving the stack. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatereplacepolicy.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatereplacepolicy.html",
     "reviewStatus": "draft",
@@ -3511,7 +3511,7 @@
     "conceptId": "cloudwatch-metrics-alarms",
     "level": "easy",
     "difficulty": 2,
-    "prompt": "An AWS Lambda function reads an Amazon Kinesis data stream. On the function's dashboard the IteratorAge metric has climbed steadily for an hour, while the Errors metric stays at zero.\n\nWhat does this indicate?",
+    "prompt": "An AWS Lambda function reads an Amazon Kinesis data stream. On the function's dashboard the IteratorAge metric has climbed steadily for an hour, while the Errors and Throttles metrics stay at zero.\n\nWhat does this indicate?",
     "options": [
       {
         "key": "A",
@@ -3530,7 +3530,7 @@
       {
         "key": "D",
         "text": "The function is being invoked more often than its concurrency limit allows",
-        "explanation": "Invocations rejected for concurrency show up in the Throttles metric, not in IteratorAge."
+        "explanation": "Invocations rejected for concurrency show up in the Throttles metric, which is at zero here."
       }
     ],
     "explanation": "IteratorAge is the age of the last record in a batch when Lambda receives it. A rising value means the consumer is falling behind: the remedy is faster processing, a larger batch, more shards or a higher parallelization factor. Read more: https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html",
@@ -3607,8 +3607,8 @@
       },
       {
         "key": "D",
-        "text": "An AWS X-Ray trace query with a filter expression for faults",
-        "explanation": "X-Ray searches traces, which exist only for instrumented and sampled requests, not log lines."
+        "text": "A new subscription filter that sends ERROR events to an AWS Lambda function",
+        "explanation": "A subscription filter forwards events that arrive after it is created, so it cannot count the past three hours."
       }
     ],
     "explanation": "Logs Insights queries existing log data on demand: filter @message like /ERROR/ | stats count(*) by bin(5m) returns the counts in seconds. Metric filters are for ongoing monitoring of future events. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html",
@@ -3637,8 +3637,8 @@
       },
       {
         "key": "B",
-        "text": "The stack's outputs, at the values that the template exports to other stacks",
-        "explanation": "Outputs are values of a successfully created stack; a rolled-back stack has none and they hold no errors."
+        "text": "The AWS CloudTrail event history, at the API calls that CloudFormation made on its behalf",
+        "explanation": "CloudTrail holds the failed call among many others and without the stack's view of its resources; it is a slower, second place to look."
       },
       {
         "key": "C",
@@ -3797,8 +3797,8 @@
       },
       {
         "key": "C",
-        "text": "Send the metrics with PutMetricData from a second function that is invoked synchronously",
-        "explanation": "A synchronous call to another function adds more latency than the API call it replaces."
+        "text": "Collect the metrics in memory and send them in one PutMetricData call before the handler returns",
+        "explanation": "One call per invocation is still a synchronous API call that adds latency and can be throttled on a busy function."
       },
       {
         "key": "D",
@@ -3832,8 +3832,8 @@
       },
       {
         "key": "B",
-        "text": "Create a metric math expression that derives memory from CPU",
-        "explanation": "Memory use cannot be computed from CPU utilization or the other hypervisor-level metrics."
+        "text": "Enable AWS Compute Optimizer for the account to add memory metrics",
+        "explanation": "Compute Optimizer analyses metrics that already exist; it sees memory utilization only when the CloudWatch agent reports it."
       },
       {
         "key": "C",
@@ -3987,8 +3987,8 @@
       },
       {
         "key": "B",
-        "text": "A preStop lifecycle hook that waits for 40 seconds before shutdown",
-        "explanation": "A preStop hook delays termination of a container; it has no effect on when a new one gets traffic."
+        "text": "An init container that waits for 40 seconds before the application starts",
+        "explanation": "An init container finishes before the application container starts, so the cache load begins after the wait and takes its 40 seconds anyway."
       },
       {
         "key": "C",
@@ -4036,8 +4036,8 @@
       },
       {
         "key": "D",
-        "text": "Configure a dead-letter queue for requests that take too long",
-        "explanation": "A dead-letter queue keeps failed asynchronous events; it does nothing for start-up latency."
+        "text": "Configure a larger memory setting so that initialization runs faster",
+        "explanation": "More memory gives initialization more CPU and shortens it, but each new environment is still initialized when the first request reaches it."
       }
     ],
     "explanation": "Provisioned concurrency keeps a set number of execution environments initialized and ready to respond. It is set on a version or alias and can follow a schedule through Application Auto Scaling for predictable peaks. Read more: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
@@ -4107,21 +4107,21 @@
     "options": [
       {
         "key": "A",
-        "text": "Increase the function's timeout, which gives each invocation more time",
+        "text": "Increase the function's timeout",
         "explanation": "The timeout is only the limit after which an invocation is stopped; it does not speed anything up."
       },
       {
         "key": "B",
-        "text": "Increase the function's memory setting, which also allocates more CPU"
+        "text": "Increase the function's memory setting"
       },
       {
         "key": "C",
-        "text": "Increase the function's reserved concurrency, which adds executions",
+        "text": "Increase the function's reserved concurrency",
         "explanation": "Concurrency lets more invocations run in parallel; each one still takes 9 seconds."
       },
       {
         "key": "D",
-        "text": "Increase the function's ephemeral storage, which gives /tmp more room",
+        "text": "Increase the function's ephemeral storage",
         "explanation": "More /tmp space helps a function that runs out of disk, not one that is waiting for CPU."
       }
     ],
@@ -4298,7 +4298,7 @@
     "conceptId": "ai-assisted-operations",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "An account has 300 AWS Lambda functions whose memory settings were chosen by guesswork. The team wants machine learning-based recommendations for each function's memory, drawn from the functions' past utilization, without running test invocations.\n\nWhich service provides this?",
+    "prompt": "An account has 300 AWS Lambda functions whose memory settings were chosen by guesswork. The team wants recommendations for each function's memory, drawn from the functions' past utilization, without running test invocations.\n\nWhich service provides this?",
     "options": [
       {
         "key": "A",
@@ -4311,8 +4311,8 @@
       },
       {
         "key": "C",
-        "text": "AWS CloudTrail Insights",
-        "explanation": "CloudTrail Insights flags unusual API call volumes and error rates, not resource sizing."
+        "text": "AWS Lambda Power Tuning",
+        "explanation": "Power Tuning is an open-source Step Functions state machine that measures a function by invoking it at several memory settings, which the team wants to avoid."
       },
       {
         "key": "D",
@@ -4355,8 +4355,8 @@
       },
       {
         "key": "D",
-        "text": "The function's execution role lacks the permission to return a response to API Gateway",
-        "explanation": "The execution role governs calls the function makes; returning a result needs no permission."
+        "text": "The API's integration response lacks a mapping template for the function's JSON output",
+        "explanation": "A proxy integration passes the function's result through without mapping templates; those belong to non-proxy integrations."
       }
     ],
     "explanation": "A Lambda proxy integration requires the function to return an object with statusCode, optional headers, and a body that is a string (for example, serialized JSON). Any other shape makes API Gateway answer 502 Bad Gateway with a malformed proxy response error in its execution logs. Read more: https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html",
@@ -4415,7 +4415,7 @@
     "conceptId": "xray-tracing",
     "level": "veryhard",
     "difficulty": 5,
-    "prompt": "An AWS X-Ray trace of a slow request shows an AWS Lambda function making 100 Amazon DynamoDB GetItem calls one after another, each taking about 8 ms, with no throttling. Together they account for most of the response time.\n\nWhich change removes this bottleneck?",
+    "prompt": "An AWS X-Ray trace of a slow request shows an AWS Lambda function making 100 Amazon DynamoDB GetItem calls one after another for keys that are all listed in the incoming request, each taking about 8 ms, with no throttling. Together they account for most of the response time.\n\nWhich change removes this bottleneck?",
     "options": [
       {
         "key": "A",
