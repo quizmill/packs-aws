@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "id": "aws-scs",
+  "title": "AWS Security Specialty",
+  "description": "Practice for the AWS Certified Security - Specialty (SCS-C03) exam - detection, incident response, infrastructure security, IAM, data protection and governance on AWS.",
+  "homeSubtitle": "Grind toward SCS-C03.",
+  "themeColor": "#ff9900",
+  "categories": [
+    {
+      "key": "detection",
+      "label": "Detection",
+      "shortLabel": "Detection",
+      "icon": "🔎",
+      "weight": 0.16
+    },
+    {
+      "key": "incident-response",
+      "label": "Incident Response",
+      "shortLabel": "Incidents",
+      "icon": "🚨",
+      "weight": 0.14
+    },
+    {
+      "key": "infrastructure-security",
+      "label": "Infrastructure Security",
+      "shortLabel": "Infrastructure",
+      "icon": "🧱",
+      "weight": 0.18
+    },
+    {
+      "key": "identity-access",
+      "label": "Identity and Access Management",
+      "shortLabel": "IAM",
+      "icon": "🪪",
+      "weight": 0.2
+    },
+    {
+      "key": "data-protection",
+      "label": "Data Protection",
+      "shortLabel": "Data",
+      "icon": "🔐",
+      "weight": 0.18
+    },
+    {
+      "key": "governance",
+      "label": "Security Foundations and Governance",
+      "shortLabel": "Governance",
+      "icon": "🏛️",
+      "weight": 0.14
+    }
+  ],
+  "levelsLabel": "Tier",
+  "levels": [
+    {
+      "key": "easy",
+      "label": "Easy"
+    },
+    {
+      "key": "hard",
+      "label": "Hard"
+    },
+    {
+      "key": "veryhard",
+      "label": "Very hard"
+    }
+  ],
+  "exam": {
+    "label": "SCS-C03 exam",
+    "passPct": 75,
+    "scaled": true,
+    "questionCount": 65,
+    "durationMinutes": 170
+  },
+  "games": {},
+  "sources": [
+    {
+      "label": "Original",
+      "name": "quizmill exam-style questions",
+      "blurb": "Questions written for this pack in the official exam's style, each grounded in the public AWS documentation page named in its sourceRef.",
+      "url": "https://github.com/quizmill/packs-aws/tree/main/aws-scs"
+    },
+    {
+      "label": "AWS",
+      "name": "SCS-C03 exam guide",
+      "blurb": "Domains, weights and task statements follow the official AWS Certified Security - Specialty (SCS-C03) exam guide.",
+      "url": "https://docs.aws.amazon.com/aws-certification/latest/security-specialty-03/security-specialty-03.html"
+    }
+  ],
+  "upgrade": {
+    "title": "Get the full bank — 75 questions",
+    "url": "https://admin.quizmill.dev/v1/buy/aws-scs",
+    "price": "$3",
+    "blurb": "This app is a 30-question sample. The full bank has all 75 questions across the same six domains and three tiers, unlocks in place with a licence key under Packs → Have a licence key?, and gets new questions as updates.",
+    "packId": "aws-scs",
+    "unlockUrl": "https://sync.quizmill.dev"
+  }
+}
