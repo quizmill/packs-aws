@@ -79,15 +79,21 @@ What the bank has passed so far, over all 260 questions:
 - **Validator**: `npx quizmill validate aws-saa` reports a valid pack
   (schema and cross-references).
 - **Strict lint** (`quizmill/admin` evals, `lint --strict`): 0 errors.
-  9 warnings remain for stems that use a lowercase "not" without marking
-  it, plus 18 informational cues (13 stem echoes, 5 absolute terms).
+  10 warnings remain for stems that use a lowercase "not" without marking
+  it, plus 20 informational cues (14 stem echoes, 6 absolute terms).
 - **Blind solve**: each authoring batch was answered without the keys and
   every key was confirmed (see Known limitations).
 
-The whole-bank quality gate that [`aws-aif`](../aws-aif) passed (blind
-solve, choices-only and rubric review of every item by a judge model) has
-not been run to completion on this bank yet, so no gate result is claimed
-here.
+- **Judged quality gate** (`quizmill/admin` evals, `gate`): a judge model
+  solved every question without the key, tried every question from its
+  options alone, and reviewed every item against a rubric. Result over the
+  whole bank: 0 fatal, 0 major, 0 keys unconfirmed, 0 solve disagreements,
+  2 questions (1%) with a minor flaw (a distractor that the stem itself
+  rules out), under the 10% limit. The first run flagged 51 questions;
+  they were fixed in place with their ids unchanged.
+
+The gate is an automated check by a model, not a human review: the bank
+stays `draft` until a person has read it.
 
 ## Use it
 

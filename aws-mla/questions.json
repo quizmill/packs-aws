@@ -1,0 +1,1179 @@
+[
+  {
+    "id": "aws-mla-easy-d1-1",
+    "categoryKey": "data-preparation",
+    "conceptId": "data-storage-access",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team stores 2 TB of sales records in Amazon S3 as CSV files. Feature queries in Amazon Athena read 4 of the 60 columns and are slow and costly.\n\nWhich file format should the team convert the data to?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Apache Parquet"
+      },
+      {
+        "key": "B",
+        "text": "Compressed CSV",
+        "explanation": "Compression shrinks the files, but CSV stays row-based and Athena still has to read all 60 columns."
+      },
+      {
+        "key": "C",
+        "text": "RecordIO-protobuf",
+        "explanation": "RecordIO-protobuf is a training input format for SageMaker AI algorithms, and Athena does not query it."
+      },
+      {
+        "key": "D",
+        "text": "JSON Lines",
+        "explanation": "JSON Lines is row-based text, so a query still reads every field of every record to reach four columns."
+      }
+    ],
+    "explanation": "Apache Parquet is a columnar format: Athena reads just the columns a query names and skips the rest, which cuts both the data scanned and the cost. Parquet also compresses well and keeps the schema with the data. JSON Lines and CSV, compressed or otherwise, are row-based, so every query scans whole rows. Read more: https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-easy-d1-2",
+    "categoryKey": "data-preparation",
+    "conceptId": "streaming-ingestion",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application emits JSON click events all day. An ML team wants the events delivered to Amazon S3 as Parquet files, with no servers to manage and no consumer code to write.\n\nWhich service meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Kinesis Data Streams",
+        "explanation": "A data stream stores the events, but a consumer that the team writes and runs has to read them and write the files to S3."
+      },
+      {
+        "key": "B",
+        "text": "Amazon Managed Service for Apache Flink",
+        "explanation": "Flink can write Parquet to S3, but the team would have to write and maintain a Flink application to do it."
+      },
+      {
+        "key": "C",
+        "text": "An AWS Glue crawler",
+        "explanation": "A crawler catalogs the schema of data that is already stored; it does not receive events or deliver them."
+      },
+      {
+        "key": "D",
+        "text": "Amazon Data Firehose"
+      }
+    ],
+    "explanation": "Amazon Data Firehose is a fully managed delivery service: it buffers streaming records, can convert JSON to Parquet or ORC by using a schema in the AWS Glue Data Catalog, and writes the result to S3. Kinesis Data Streams and Managed Service for Apache Flink both need consumer or application code, and a crawler works on data at rest. Read more: https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-hard-d1-4",
+    "categoryKey": "data-preparation",
+    "conceptId": "data-prep-tools",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A fraud model needs each customer's latest feature values within milliseconds at inference time. Data scientists also need the full history of those features to build training datasets.\n\nHow should the team configure a SageMaker Feature Store feature group?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable the online store and export it to S3 each night",
+        "explanation": "The online store keeps the latest record per identifier, so a nightly export loses the changes made during the day."
+      },
+      {
+        "key": "B",
+        "text": "Enable the offline store and query it with Amazon Athena at inference time",
+        "explanation": "The offline store sits in S3 for training and batch use; Athena queries take seconds, far above a millisecond budget."
+      },
+      {
+        "key": "C",
+        "text": "Enable both the online store and the offline store"
+      },
+      {
+        "key": "D",
+        "text": "Enable the online store with a time to live of several years",
+        "explanation": "A long TTL keeps records from expiring, but the online store still holds the latest value per record, with no history."
+      }
+    ],
+    "explanation": "A feature group can have an online store, an offline store, or both. The online store serves the latest record for an identifier with low-latency GetRecord calls; the offline store appends every record to S3 for training and batch scoring. Records written with PutRecord go to the online store and are copied to the offline store, so enabling both covers real-time lookup and history. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-veryhard-d1-6",
+    "categoryKey": "data-preparation",
+    "conceptId": "embeddings-vector-stores",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An archive team must keep 3 billion document embeddings searchable for a RAG application. Queries arrive a few times an hour, a response time near one second is acceptable, and storage cost is the main concern.\n\nWhich vector store should the team choose?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A vector search collection in Amazon OpenSearch Serverless",
+        "explanation": "It answers in milliseconds, but its compute capacity is billed around the clock, which is poor value for a few queries an hour."
+      },
+      {
+        "key": "B",
+        "text": "A vector index in Amazon MemoryDB",
+        "explanation": "MemoryDB keeps vectors in memory for very fast search, which makes it the most expensive place for a rarely queried archive."
+      },
+      {
+        "key": "C",
+        "text": "An HNSW index with pgvector on a provisioned Amazon Aurora cluster",
+        "explanation": "An HNSW index over billions of vectors needs large instances with a lot of memory that run all the time."
+      },
+      {
+        "key": "D",
+        "text": "Vector buckets and vector indexes in Amazon S3 Vectors"
+      }
+    ],
+    "explanation": "Amazon S3 Vectors is built for large vector datasets that are queried infrequently: vectors live in vector buckets, there is no infrastructure to provision, and the cost is far below an always-on vector database, in exchange for query times that are slower than in-memory engines. OpenSearch Serverless, Aurora with HNSW, and MemoryDB all pay for compute or memory continuously to deliver speed this workload does not need. Read more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-easy-d1-9",
+    "categoryKey": "data-preparation",
+    "conceptId": "feature-engineering",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A k-means model clusters customers on two features: annual income (20,000 to 400,000) and age (18 to 90). The clusters follow income almost entirely and ignore age.\n\nWhat should the ML engineer do before training?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Oversample the customers who are older than 60",
+        "explanation": "Oversampling changes how many rows a group has; it does nothing to the range of each feature."
+      },
+      {
+        "key": "B",
+        "text": "Apply principal component analysis to the raw columns",
+        "explanation": "PCA is also driven by variance, so on unscaled data the first component would again be income."
+      },
+      {
+        "key": "C",
+        "text": "One-hot encode the income column",
+        "explanation": "One-hot encoding is for categorical values; applied to income it creates thousands of sparse columns."
+      },
+      {
+        "key": "D",
+        "text": "Standardize both features to zero mean and unit variance"
+      }
+    ],
+    "explanation": "K-means groups points by distance, so a feature with a range in the hundreds of thousands swamps one with a range under a hundred. Standardizing rescales each feature to zero mean and unit variance, which lets income and age contribute comparably. PCA has the same sensitivity to scale, and encoding or oversampling address different problems. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-hard-d1-12",
+    "categoryKey": "data-preparation",
+    "conceptId": "knowledge-bases",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A legal team builds an Amazon Bedrock knowledge base from long contracts. Retrieval should match small, precise passages, but the model should receive the larger section around each match so that it has enough context to answer.\n\nWhich chunking strategy meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Hierarchical chunking"
+      },
+      {
+        "key": "B",
+        "text": "No chunking, with each contract as one chunk",
+        "explanation": "A whole contract in one chunk gives a single blurred embedding, so precise passages are hard to match."
+      },
+      {
+        "key": "C",
+        "text": "Fixed-size chunking with small chunks",
+        "explanation": "Small fixed chunks match precisely, but the model then receives just those fragments without the surrounding section."
+      },
+      {
+        "key": "D",
+        "text": "Semantic chunking",
+        "explanation": "Semantic chunking splits text where the meaning shifts, and the chunk that is matched is the same chunk that is returned."
+      }
+    ],
+    "explanation": "Hierarchical chunking stores two layers: small child chunks that are embedded and searched, and larger parent chunks. When a child matches, the knowledge base returns its parent, so retrieval is precise and the model still gets broad context. Fixed-size and semantic chunking return the chunk they matched, and no chunking makes precise retrieval difficult. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-easy-d1-15",
+    "categoryKey": "data-preparation",
+    "conceptId": "data-quality",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A startup has 80,000 unlabeled product photos and needs a bounding box around each product to train an object detection model. It wants a managed service that sends the work to human labelers.\n\nWhich service should it use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon SageMaker Ground Truth"
+      },
+      {
+        "key": "B",
+        "text": "Amazon Rekognition Custom Labels",
+        "explanation": "Custom Labels trains a detector and lets a user draw boxes in its console, but it has no managed workforce to send tasks to."
+      },
+      {
+        "key": "C",
+        "text": "Amazon SageMaker Data Wrangler",
+        "explanation": "Data Wrangler transforms and analyzes tabular data and has no workforce or image annotation tools."
+      },
+      {
+        "key": "D",
+        "text": "Amazon Augmented AI (Amazon A2I)",
+        "explanation": "Amazon A2I routes low-confidence predictions from a working model to human reviewers; it is not a dataset labeling service."
+      }
+    ],
+    "explanation": "SageMaker Ground Truth creates labeling jobs with built-in task types such as bounding boxes, and sends the tasks to a private, vendor or Amazon Mechanical Turk workforce. Rekognition Custom Labels trains models and has no labeling workforce, and Amazon A2I adds human review to predictions in production. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-hard-d1-19",
+    "categoryKey": "data-preparation",
+    "conceptId": "data-bias",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A tabular fraud dataset has 1% fraud rows. A model trained on it predicts 'legitimate' for almost everything. The team holds out a test set and wants a realistic estimate of performance.\n\nWhich action should the team take?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Shuffle the dataset and train for more epochs",
+        "explanation": "Shuffling and extra epochs leave the 1% class ratio unchanged, so the model still favors the majority."
+      },
+      {
+        "key": "B",
+        "text": "Randomly undersample the legitimate rows in both the training and test splits",
+        "explanation": "Resampling the test split changes its class ratio, so the measured performance no longer reflects production."
+      },
+      {
+        "key": "C",
+        "text": "Apply SMOTE to the full dataset before it is split",
+        "explanation": "Synthetic rows built from test-set neighbors would leak into training and inflate the test score."
+      },
+      {
+        "key": "D",
+        "text": "Apply SMOTE to the training split after the split is made"
+      }
+    ],
+    "explanation": "SMOTE synthesizes new minority-class rows by interpolating between existing ones, which gives the model more fraud examples to learn from. It must be applied to the training split alone: oversampling before the split leaks information into the test set, which should keep the real class ratio to give an honest estimate. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-veryhard-d1-21",
+    "categoryKey": "data-preparation",
+    "conceptId": "fm-customization-data",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A team assembles 200,000 prompt and response pairs from chat logs to fine-tune a model in Amazon Bedrock. Some records have empty responses, and some contain abusive language.\n\nWhich TWO steps validate the integrity of the training data before the job? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Run a model evaluation job with the records as the prompt dataset",
+        "explanation": "An evaluation job scores a model's responses to prompts; it does not validate or filter a training file."
+      },
+      {
+        "key": "B",
+        "text": "Screen each record with the ApplyGuardrail API and content filters"
+      },
+      {
+        "key": "C",
+        "text": "Run an Amazon Macie sensitive data discovery job on the dataset bucket",
+        "explanation": "Macie finds sensitive data such as PII in S3 objects; it does not detect abusive language or empty fields."
+      },
+      {
+        "key": "D",
+        "text": "Check with a script that each record has a non-empty prompt and response"
+      },
+      {
+        "key": "E",
+        "text": "Add a validation dataset so that the job reports validation loss",
+        "explanation": "Validation loss shows how training is going, while the bad records would still be in the training file."
+      }
+    ],
+    "explanation": "Training data integrity has a structural side and a content side. A validation script confirms that each JSON Lines record is well formed with a non-empty prompt and response. The ApplyGuardrail API evaluates any text against a guardrail's content filters without invoking a model, so each record can be screened for abusive content and dropped before training. Macie looks for sensitive data, an evaluation job scores a model, and validation loss tracks training; none of them removes bad records. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKeys": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "aws-mla-easy-d2-1",
+    "categoryKey": "model-development",
+    "conceptId": "model-selection",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An insurer receives scanned claim forms as PDF files. It needs the printed text, the form fields with their values, and the tables, without training a model.\n\nWhich AWS service should it use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Textract"
+      },
+      {
+        "key": "B",
+        "text": "Amazon Comprehend",
+        "explanation": "Comprehend analyzes text that has already been extracted, for entities, sentiment and key phrases."
+      },
+      {
+        "key": "C",
+        "text": "Amazon Rekognition",
+        "explanation": "Rekognition detects words in images and video, but it does not return form fields paired with values or table structure."
+      },
+      {
+        "key": "D",
+        "text": "Amazon Augmented AI (Amazon A2I)",
+        "explanation": "Amazon A2I adds human review to predictions such as extraction results; it does not extract anything itself."
+      }
+    ],
+    "explanation": "Amazon Textract is the document analysis service: beyond optical character recognition, it extracts form data as key-value pairs and tables with rows and cells from scanned documents, with no model to train. Rekognition reads words in pictures, Comprehend works on plain text, and Amazon A2I adds a human review step. Read more: https://docs.aws.amazon.com/textract/latest/dg/what-is.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/textract/latest/dg/what-is.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-hard-d2-4",
+    "categoryKey": "model-development",
+    "conceptId": "rag-vs-fine-tuning",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A travel company wants a chat assistant that answers from 40,000 policy documents. Policies change every day, and each answer must cite the document it came from.\n\nWhich approach should the company choose?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Run continued pre-training on the policy documents every night",
+        "explanation": "Nightly training is costly, and the model still would not point to the document behind an answer."
+      },
+      {
+        "key": "B",
+        "text": "Fine-tune a model each night and instruct it to name its source document",
+        "explanation": "A fine-tuned model keeps no record of where a fact came from, so the document it names can be invented."
+      },
+      {
+        "key": "C",
+        "text": "Fine-tune a foundation model on the policy documents every week",
+        "explanation": "A weekly job leaves answers up to a week stale, and a fine-tuned model does not cite source documents."
+      },
+      {
+        "key": "D",
+        "text": "Retrieval Augmented Generation with an Amazon Bedrock knowledge base"
+      }
+    ],
+    "explanation": "Retrieval Augmented Generation fetches the relevant passages at query time and gives them to the model, so answers reflect the documents as soon as they are re-synced, and an Amazon Bedrock knowledge base returns citations to the source chunks. Fine-tuning and continued pre-training bake knowledge into weights, which goes stale and carries no citations. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-easy-d2-8",
+    "categoryKey": "model-development",
+    "conceptId": "hyperparameter-tuning",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team uses SageMaker AI automatic model tuning for learning rate and tree depth. Each training job is expensive and reports its metric once, at the end. The team wants each new job to be chosen by using the results of the jobs that have finished.\n\nWhich tuning strategy should it select?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Random search",
+        "explanation": "Random search draws each combination independently of the results so far."
+      },
+      {
+        "key": "B",
+        "text": "Hyperband",
+        "explanation": "Hyperband saves money by stopping weak jobs early from intermediate metrics, which these jobs do not report."
+      },
+      {
+        "key": "C",
+        "text": "Bayesian optimization"
+      },
+      {
+        "key": "D",
+        "text": "Exhaustive grid search",
+        "explanation": "Grid search runs a fixed list of combinations and takes no account of how earlier jobs scored."
+      }
+    ],
+    "explanation": "Bayesian optimization treats tuning as a regression problem: it builds a model of how hyperparameter values relate to the objective metric from completed jobs and uses it to choose the next values to try, so it usually needs fewer jobs. Grid and random search ignore earlier results, and Hyperband depends on metrics emitted during training. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-hard-d2-10",
+    "categoryKey": "model-development",
+    "conceptId": "sagemaker-training",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A deep learning training job on one GPU instance takes 4 days. GPU utilization stays near 100%, and data loading is fast. The team must cut the wall-clock time.\n\nWhich change helps most?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Managed Spot Training on the same instance type",
+        "explanation": "Spot capacity lowers the price of the job; the job takes as long or longer if it is interrupted."
+      },
+      {
+        "key": "B",
+        "text": "Fast file mode for the training input channel",
+        "explanation": "Input streaming helps when data loading is the bottleneck; here the GPU is the limit."
+      },
+      {
+        "key": "C",
+        "text": "Distributed training across several GPU instances"
+      },
+      {
+        "key": "D",
+        "text": "A larger batch size on the same single GPU instance",
+        "explanation": "The GPU is already saturated, so a larger batch does not process samples faster and can exhaust its memory."
+      }
+    ],
+    "explanation": "When one GPU is saturated, the way to shorten training is to add GPUs. Distributed data parallel training, for example with the SageMaker AI distributed data parallel library or a framework's own distributed mode, splits each batch across several GPUs and instances and combines the gradients. Spot Training reduces cost, input mode changes address I/O limits that this job does not have, and a larger batch gives a saturated GPU no extra speed. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/distributed-training.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/distributed-training.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-easy-d2-13",
+    "categoryKey": "model-development",
+    "conceptId": "evaluation-metrics",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A model screens X-ray images for a rare disease. Missing a real case is far worse than sending a healthy patient for a second check.\n\nWhich metric should the team focus on?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Precision",
+        "explanation": "Precision measures how many flagged cases are real; it falls with false alarms, which are the cheaper error here."
+      },
+      {
+        "key": "B",
+        "text": "Recall"
+      },
+      {
+        "key": "C",
+        "text": "Specificity",
+        "explanation": "Specificity measures how well healthy patients are cleared, which is the less critical side in this scenario."
+      },
+      {
+        "key": "D",
+        "text": "Accuracy",
+        "explanation": "With a rare disease, a model that calls every image healthy scores high accuracy while missing each real case."
+      }
+    ],
+    "explanation": "Recall is the share of actual positive cases that the model finds: true positives divided by true positives plus false negatives. When a missed case is the costly error, recall is the metric to maximize, at the price of some extra false alarms. Accuracy misleads on imbalanced classes, and precision and specificity focus on false positives. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-mla-hard-d2-17",
+    "categoryKey": "model-development",
+    "conceptId": "shadow-ab-testing",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A team wants to compare a new model's latency and error rate with the production model on real request traffic. Customers must keep receiving responses from the production model alone.\n\nWhich approach should the team use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A batch transform job on last month's request logs",
+        "explanation": "Offline scoring gives predictions on old data, without latency and errors under live traffic."
+      },
+      {
+        "key": "B",
+        "text": "An all-at-once blue/green deployment of the new model",
+        "explanation": "All-at-once shifting moves every request to the new model, which is the exposure the team wants to avoid."
+      },
+      {
+        "key": "C",
+        "text": "An A/B test with half of the traffic weighted to the new model",
+        "explanation": "In an A/B test the new variant answers its share of requests, so customers would see its responses."
+      },
+      {
+        "key": "D",
+        "text": "A shadow test with the new model as a shadow variant"
+      }
+    ],
+    "explanation": "In a shadow test, SageMaker AI copies a share of the live requests to a shadow variant. The production variant's responses go back to callers, and the shadow variant's responses are logged for comparison, with metrics for both shown side by side. A/B tests and blue/green deployments return the new model's output to customers. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-veryhard-d2-18",
+    "categoryKey": "model-development",
+    "conceptId": "evaluation-metrics",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Users report weak answers from a RAG assistant built on an Amazon Bedrock knowledge base. The team must find out whether the retrieved passages are relevant and complete, separately from how well the model writes the final answer.\n\nWhich evaluation gives this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A human evaluation job in which reviewers rate the final answers for helpfulness",
+        "explanation": "Ratings of final answers mix retrieval and generation quality, so the weak step stays hidden."
+      },
+      {
+        "key": "B",
+        "text": "A retrieve-and-generate knowledge base evaluation job scored on correctness and completeness",
+        "explanation": "That job type scores the final responses, so weak retrieval and weak generation remain mixed together."
+      },
+      {
+        "key": "C",
+        "text": "A retrieve-only knowledge base evaluation job with context relevance and coverage metrics"
+      },
+      {
+        "key": "D",
+        "text": "An automatic model evaluation job on the foundation model with a BERTScore metric",
+        "explanation": "That job sends prompts straight to the model and scores its text, so the retrieval step is left out."
+      }
+    ],
+    "explanation": "Amazon Bedrock evaluations for knowledge bases have two job types. A retrieve-only job scores the retrieved passages themselves with judge-model metrics such as context relevance and context coverage; a retrieve-and-generate job scores the final responses. Running retrieve-only isolates retrieval quality. Model-only or final-answer evaluations cannot separate the two stages. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-easy-d3-2",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "inference-options",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An internal tool calls a small model a few dozen times a day, in unpredictable bursts with long idle gaps. A delay of a few seconds on the first request after a gap is acceptable. The team wants to pay for compute while requests run and for nothing in between.\n\nWhich SageMaker AI inference option fits best?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A real-time endpoint with one instance",
+        "explanation": "A provisioned instance is billed for every hour, including the long gaps with no requests."
+      },
+      {
+        "key": "B",
+        "text": "A multi-model endpoint",
+        "explanation": "A multi-model endpoint shares provisioned instances among many models, and those instances still run all day."
+      },
+      {
+        "key": "C",
+        "text": "Serverless inference"
+      },
+      {
+        "key": "D",
+        "text": "Batch transform",
+        "explanation": "Batch transform processes a stored dataset as a job; it has no endpoint for a tool to call on demand."
+      }
+    ],
+    "explanation": "Serverless inference provisions and scales compute on demand and bills for the time spent processing requests, so idle periods cost nothing. The trade-off is a cold start after a period without traffic, which this tool tolerates. Real-time and multi-model endpoints bill for instances continuously. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-hard-d3-4",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "inference-options",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A SaaS company trains one XGBoost model for each of its 900 customers. All models use the same container, and most are called a few times a day. Hosting one endpoint per model is too expensive.\n\nWhich hosting option reduces cost the most?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A real-time endpoint with 900 production variants",
+        "explanation": "Each production variant has its own instances, so the cost would be close to one endpoint per model."
+      },
+      {
+        "key": "B",
+        "text": "A multi-model endpoint"
+      },
+      {
+        "key": "C",
+        "text": "A multi-container endpoint",
+        "explanation": "A multi-container endpoint hosts up to 15 different containers, far fewer than 900 models, and these share one container."
+      },
+      {
+        "key": "D",
+        "text": "A serial inference pipeline",
+        "explanation": "An inference pipeline chains containers so that each request passes through them in sequence; it does not host alternatives."
+      }
+    ],
+    "explanation": "A multi-model endpoint serves many models from one shared container and fleet: SageMaker AI loads a model from S3 when it is first invoked, caches it, and unloads models that are idle when memory runs short. That suits a large number of similar, infrequently used models. Multi-container endpoints are for a small number of different containers. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/multi-model-endpoints.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/multi-model-endpoints.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-mla-easy-d3-7",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "endpoint-operations",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A SageMaker AI real-time endpoint must add and remove instances as the request rate changes. The ML engineer sets up a target tracking scaling policy.\n\nWhich predefined metric is designed for this policy?",
+    "options": [
+      {
+        "key": "A",
+        "text": "SageMakerVariantInvocationsPerInstance"
+      },
+      {
+        "key": "B",
+        "text": "ModelLatency",
+        "explanation": "Latency can be used in a custom policy, but it is a symptom of load and is not the predefined scaling metric."
+      },
+      {
+        "key": "C",
+        "text": "SageMakerVariantProvisionedConcurrencyUtilization",
+        "explanation": "That predefined metric tracks provisioned concurrency on serverless endpoints, which have no instance count to scale."
+      },
+      {
+        "key": "D",
+        "text": "Invocation4XXErrors",
+        "explanation": "Client errors point to bad requests; adding instances would do nothing about them."
+      }
+    ],
+    "explanation": "SageMakerVariantInvocationsPerInstance is the predefined target tracking metric for endpoints: the average number of invocations per minute for each instance of a variant. Application Auto Scaling adds or removes instances to hold that value at the target. Latency or error metrics need a custom metric specification. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-hard-d3-9",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "containers-networking",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A SageMaker AI training job is configured with private subnets in a VPC that has no internet gateway and no NAT gateway. The job fails because it is unable to download its training data from Amazon S3. The execution role allows access to the bucket.\n\nWhich change fixes the problem?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable network isolation on the training job",
+        "explanation": "Network isolation blocks outbound calls from the container; it adds no route from the VPC to S3."
+      },
+      {
+        "key": "B",
+        "text": "Attach the AmazonS3FullAccess policy to the execution role",
+        "explanation": "The role already permits the bucket; the missing piece is a network path."
+      },
+      {
+        "key": "C",
+        "text": "Assign public IP addresses to the training instances",
+        "explanation": "Training containers that run in the team's subnets get no public addresses, and the VPC has no internet gateway."
+      },
+      {
+        "key": "D",
+        "text": "Create an S3 gateway VPC endpoint in the VPC"
+      }
+    ],
+    "explanation": "When a training job runs in the team's VPC, its traffic to S3 follows the VPC's routes. Without internet access, the VPC needs an S3 gateway VPC endpoint, with a route table entry and an endpoint policy that allows the bucket, so the job can reach S3 privately. Permissions on the role do not create a route. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-veryhard-d3-12",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "agents",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A support agent runs on Amazon Bedrock AgentCore. It must keep the turns of the current conversation and also recall a customer's preferences in sessions weeks later. The team wants the least operational overhead.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AgentCore Memory with short-term memory alone",
+        "explanation": "Short-term memory holds the events of a session; without long-term memory, preferences are not extracted for later sessions."
+      },
+      {
+        "key": "B",
+        "text": "AgentCore Memory with short-term and long-term memory"
+      },
+      {
+        "key": "C",
+        "text": "An Amazon Bedrock knowledge base that stores each customer's transcripts",
+        "explanation": "A knowledge base retrieves old transcripts after a sync, but it does not hold the live turns of a session or extract preferences."
+      },
+      {
+        "key": "D",
+        "text": "Session state that the client application keeps and sends with each request",
+        "explanation": "The application would have to persist and resend the state itself, which means building a store for use between sessions."
+      }
+    ],
+    "explanation": "AgentCore Memory is a managed service with two layers: short-term memory keeps the events of a session so the agent has the conversation so far, and long-term memory extracts durable facts, such as user preferences and summaries, that can be retrieved in later sessions. Short-term memory alone forgets across sessions, a knowledge base is for document retrieval, and client-held state moves the work to the application. Read more: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-mla-easy-d3-14",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "pipelines-registry",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team wants to define its ML workflow (data processing, training, evaluation, a quality check and model registration) as a repeatable series of connected steps, with step caching and lineage tracking built in and visible in SageMaker Studio.\n\nWhich service is purpose-built for this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AWS Step Functions",
+        "explanation": "Step Functions can orchestrate SageMaker AI jobs, but caching of ML steps and lineage are left to the team, outside Studio."
+      },
+      {
+        "key": "B",
+        "text": "Amazon Managed Workflows for Apache Airflow",
+        "explanation": "Airflow has SageMaker AI operators, yet the team would run an Airflow environment and build lineage itself."
+      },
+      {
+        "key": "C",
+        "text": "Amazon SageMaker Pipelines"
+      },
+      {
+        "key": "D",
+        "text": "AWS CodePipeline",
+        "explanation": "CodePipeline automates build and release stages; it has no native training, tuning or condition steps."
+      }
+    ],
+    "explanation": "SageMaker Pipelines is the workflow orchestration service for ML in SageMaker AI: a pipeline is a directed acyclic graph of steps such as processing, training, condition and model registration steps, with parameters, caching and lineage tracking. Step Functions and Airflow are general-purpose orchestrators without that built-in ML tracking, and CodePipeline is a release tool that can start a pipeline. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-hard-d3-16",
+    "categoryKey": "deployment-orchestration",
+    "conceptId": "endpoint-operations",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A team updates a SageMaker AI real-time endpoint to a new model version. It wants 10% of traffic to go to a new fleet first, with an automatic return to the old fleet if a CloudWatch alarm on 5xx errors fires during a baking period.\n\nWhich deployment option should the team configure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A blue/green deployment with canary traffic shifting and auto-rollback"
+      },
+      {
+        "key": "B",
+        "text": "Two production variants weighted 90 and 10 on the endpoint",
+        "explanation": "Variant weights split traffic, but nothing rolls back automatically when an alarm fires."
+      },
+      {
+        "key": "C",
+        "text": "A blue/green deployment with all-at-once traffic shifting",
+        "explanation": "All-at-once shifting moves the whole of the traffic in one step, so there is no 10% stage."
+      },
+      {
+        "key": "D",
+        "text": "A shadow test that mirrors 10% of requests to the new model",
+        "explanation": "A shadow variant's responses are logged and never returned, so no traffic is shifted to it."
+      }
+    ],
+    "explanation": "SageMaker AI deployment guardrails run blue/green deployments: a new (green) fleet is created, and with canary traffic shifting a small share of traffic moves to it first. If the configured CloudWatch alarms fire during the baking period, traffic rolls back to the blue fleet automatically; otherwise the rest shifts over. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-easy-d4-1",
+    "categoryKey": "operations-security",
+    "conceptId": "model-monitor",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A model on a SageMaker AI real-time endpoint was trained a year ago. The team wants scheduled checks that compare the statistics of live request data with a baseline from the training data and raise violations when they diverge.\n\nWhich capability provides this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon SageMaker Model Monitor"
+      },
+      {
+        "key": "B",
+        "text": "Amazon SageMaker Experiments",
+        "explanation": "Experiments tracks and compares training runs; it has no view of live endpoint traffic."
+      },
+      {
+        "key": "C",
+        "text": "Amazon CloudWatch endpoint invocation metrics",
+        "explanation": "Invocation metrics report request counts, latency and errors; they do not describe the values of the input features."
+      },
+      {
+        "key": "D",
+        "text": "Amazon SageMaker Debugger",
+        "explanation": "Debugger inspects tensors and resource use during training jobs, before a model is deployed."
+      }
+    ],
+    "explanation": "SageMaker Model Monitor uses data capture on the endpoint to record requests and responses, builds a baseline of statistics and constraints from the training data, and runs scheduled monitoring jobs that report violations and emit CloudWatch metrics when live data drifts from the baseline. Debugger and Experiments belong to the training phase. Read more: https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-hard-d4-4",
+    "categoryKey": "operations-security",
+    "conceptId": "fm-operations",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A compliance team must keep the full prompt and response text of every call that applications in an account make to Amazon Bedrock models, for later review.\n\nWhich configuration provides this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Model invocation logging to Amazon S3 or CloudWatch Logs"
+      },
+      {
+        "key": "B",
+        "text": "The Amazon Bedrock runtime metrics in CloudWatch",
+        "explanation": "The metrics count invocations, tokens, latency and errors; they contain no text."
+      },
+      {
+        "key": "C",
+        "text": "An AWS Config recorder for Amazon Bedrock resources",
+        "explanation": "AWS Config tracks how resources are configured over time and has no view of inference traffic."
+      },
+      {
+        "key": "D",
+        "text": "An AWS CloudTrail trail with management events",
+        "explanation": "CloudTrail management events record control plane API calls and callers, without prompt or response text."
+      }
+    ],
+    "explanation": "Model invocation logging, turned on in the Amazon Bedrock settings for an account and Region, delivers the request and response data and metadata of every model invocation to CloudWatch Logs, Amazon S3 or both. It is off by default. CloudTrail and CloudWatch metrics record activity and counts without the content. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-hard-d4-11",
+    "categoryKey": "operations-security",
+    "conceptId": "fm-cost",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A chat assistant on Amazon Bedrock sends the same 20,000-token policy manual at the start of every request, followed by a short user question. Users expect immediate answers from the current model. Input token charges dominate the bill.\n\nWhich feature reduces the cost?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Intelligent prompt routing",
+        "explanation": "Routing sends simple prompts to a cheaper model, which changes the model that answers."
+      },
+      {
+        "key": "B",
+        "text": "Provisioned Throughput",
+        "explanation": "Provisioned Throughput charges for reserved capacity by the hour and still processes the full manual each time."
+      },
+      {
+        "key": "C",
+        "text": "Prompt caching"
+      },
+      {
+        "key": "D",
+        "text": "Batch inference",
+        "explanation": "Batch inference is cheaper per token, but results come back later instead of during the chat."
+      }
+    ],
+    "explanation": "With prompt caching, a cache checkpoint marks the long static prefix of the prompt. Later requests that begin with the same prefix read it from the cache, and cached input tokens are billed at a reduced rate and processed faster. The manual is a stable prefix followed by a changing question, which is the ideal case. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-veryhard-d4-12",
+    "categoryKey": "operations-security",
+    "conceptId": "fm-cost",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "Five teams call the same Amazon Bedrock model from one AWS account. Finance needs the monthly model cost of each team in AWS Cost Explorer, with the least ongoing effort.\n\nWhich solution provides this?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A separate AWS Budgets cost budget for Amazon Bedrock that each team owns",
+        "explanation": "A budget on the service sees the account's total Bedrock spend; it has no way to tell the teams apart."
+      },
+      {
+        "key": "B",
+        "text": "A CloudWatch dashboard of token metrics with one widget for each model ID",
+        "explanation": "The teams share one model ID, so per-model metrics do not separate one team's usage from another's."
+      },
+      {
+        "key": "C",
+        "text": "An application inference profile for each team, tagged with a cost allocation tag"
+      },
+      {
+        "key": "D",
+        "text": "A script that sums the token counts in the model invocation logs for each team",
+        "explanation": "It can work, but the team maintains code and price tables, and the figures stay outside Cost Explorer."
+      }
+    ],
+    "explanation": "An application inference profile is a resource that the team creates for a model and invokes in place of the model ID. Because it is a taggable resource, a cost allocation tag on each team's profile lets Cost Explorer and cost reports break down the model's usage by team. Usage metrics are also reported per profile. Log parsing duplicates this by hand. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-mla-easy-d4-14",
+    "categoryKey": "operations-security",
+    "conceptId": "guardrails-pii",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A public chatbot on Amazon Bedrock must block hateful content in prompts and responses and mask any email addresses that appear in the model's answers.\n\nWhich feature should the team configure?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Bedrock Guardrails"
+      },
+      {
+        "key": "B",
+        "text": "Model invocation logging",
+        "explanation": "Logging records prompts and responses for review afterward; it does not block or mask them."
+      },
+      {
+        "key": "C",
+        "text": "Amazon Macie",
+        "explanation": "Macie discovers sensitive data in S3 objects and has no place in a live model conversation."
+      },
+      {
+        "key": "D",
+        "text": "An IAM policy on the application's role",
+        "explanation": "IAM decides who may call a model; it does not inspect the text that flows through the call."
+      }
+    ],
+    "explanation": "Amazon Bedrock Guardrails evaluates both user inputs and model responses against configured policies: content filters for categories such as hate, denied topics, word filters, and sensitive information filters that can block or mask PII such as email addresses. IAM controls access, and logging records what happened. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-mla-hard-d4-15",
+    "categoryKey": "operations-security",
+    "conceptId": "containers-networking",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An application in private subnets must call Amazon Bedrock models. Company policy forbids internet gateways and NAT gateways in the VPC.\n\nWhich solution gives the application access?",
+    "options": [
+      {
+        "key": "A",
+        "text": "An egress-only internet gateway in the VPC",
+        "explanation": "An egress-only gateway is an internet path for IPv6 traffic, which the policy also rules out."
+      },
+      {
+        "key": "B",
+        "text": "A gateway VPC endpoint for the Amazon Bedrock runtime",
+        "explanation": "Gateway endpoints exist for Amazon S3 and DynamoDB; other services use interface endpoints."
+      },
+      {
+        "key": "C",
+        "text": "A VPC peering connection to an AWS-managed VPC",
+        "explanation": "Peering links two VPCs that customers control; AWS service APIs are not reached this way."
+      },
+      {
+        "key": "D",
+        "text": "An interface VPC endpoint for the Amazon Bedrock runtime"
+      }
+    ],
+    "explanation": "AWS PrivateLink interface VPC endpoints place network interfaces with private IP addresses in the subnets, so calls to the Amazon Bedrock runtime API stay on the AWS network without an internet or NAT gateway. An endpoint policy can restrict which models and actions are allowed. Gateway endpoints cover S3 and DynamoDB. Read more: https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.3"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-mla-veryhard-d4-17",
+    "categoryKey": "operations-security",
+    "conceptId": "security-auditing",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A CI/CD pipeline builds inference container images and pushes them to Amazon ECR. The security team wants images checked for operating system and language package vulnerabilities at push, and checked again when new CVEs are published.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Amazon Inspector enhanced scanning for the ECR repositories"
+      },
+      {
+        "key": "B",
+        "text": "Amazon ECR basic scanning with scan on push turned on",
+        "explanation": "Basic scanning runs at push or on request; images are not rescanned automatically as new CVEs appear."
+      },
+      {
+        "key": "C",
+        "text": "Amazon CodeGuru Security scans of the Dockerfile in the build stage",
+        "explanation": "A static scan in the build stage runs once per build; images already in the registry are not re-checked for new CVEs."
+      },
+      {
+        "key": "D",
+        "text": "Amazon GuardDuty runtime monitoring for the containers",
+        "explanation": "GuardDuty detects suspicious behavior in running workloads, not known CVEs in stored images."
+      }
+    ],
+    "explanation": "With enhanced scanning, Amazon Inspector scans ECR images for vulnerabilities in operating system and programming language packages when they are pushed, and continues to rescan them automatically when new CVEs are added to its database. Findings can fail a pipeline stage or raise events. Basic scanning lacks the continuous rescans. Read more: https://docs.aws.amazon.com/inspector/latest/user/scanning-ecr.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/inspector/latest/user/scanning-ecr.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "mla-c02",
+      "domain-4",
+      "task-4.3"
+    ],
+    "correctKey": "A"
+  }
+]

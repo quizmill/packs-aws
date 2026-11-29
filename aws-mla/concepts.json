@@ -1,0 +1,346 @@
+[
+  {
+    "id": "data-storage-access",
+    "title": "Data formats and how training jobs read data",
+    "body": "Pick the file format from the access pattern:\n\n- Apache Parquet and ORC are columnar: a query reads the columns it names, so analytics on a few columns are fast and cheap.\n- CSV and JSON Lines are row-based text: simple to write, slow to scan.\n- RecordIO-protobuf is a training input format for SageMaker AI built-in algorithms.\n\nA SageMaker AI training job reads S3 data in one of three input modes:\n\n- File mode copies the dataset to the training volume before the script starts.\n- Fast file mode streams objects on demand and still looks like local files, with random access.\n- Pipe mode streams through a sequential pipe and needs code that reads a stream.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/model-access-training-data.html",
+    "commonMistakes": [
+      "Compressing CSV and expecting column pruning: the file is still row-based.",
+      "Choosing Pipe mode for a script that opens files by path in random order."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1"
+    ]
+  },
+  {
+    "id": "streaming-ingestion",
+    "title": "Streaming ingestion: Kinesis, Firehose and Flink",
+    "body": "- Amazon Kinesis Data Streams stores records in shards for consumers that you write. The partition key of a record is hashed to choose its shard, and each shard has a fixed write rate.\n- Amazon Data Firehose is managed delivery: it buffers records, can convert JSON to Parquet or ORC, and writes to S3 and other destinations with no consumer code.\n- Amazon Managed Service for Apache Flink runs Flink applications for stateful stream processing such as windows and joins.\n- Amazon MSK is managed Apache Kafka.\n\nA partition key with few distinct values creates a hot shard: one shard throttles while the others sit idle.\n\nRead more: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+    "commonMistakes": [
+      "Adding shards to fix throttling when every record shares one partition key.",
+      "Using Kinesis Data Streams alone when the goal is delivery to S3 with no code."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1"
+    ]
+  },
+  {
+    "id": "data-prep-tools",
+    "title": "Data preparation tools and Feature Store",
+    "body": "- SageMaker Data Wrangler: visual, low-code preparation with built-in transforms and data insight reports.\n- AWS Glue: serverless Spark ETL jobs, crawlers and the Data Catalog. AWS Glue DataBrew is its no-code visual tool.\n- Spark on Amazon EMR: very large or custom Spark workloads on clusters you manage.\n- SageMaker Processing: runs your own script in a container.\n\nSageMaker Feature Store keeps features in feature groups. The online store serves the latest record per identifier in milliseconds; the offline store appends every record to S3 for training. A feature group can enable either or both.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html",
+    "commonMistakes": [
+      "Expecting history from the online store: it keeps the latest record per identifier.",
+      "Reaching for EMR or a Glue script when the user needs a no-code tool."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1",
+      "task-1.2"
+    ]
+  },
+  {
+    "id": "embeddings-vector-stores",
+    "title": "Embeddings and vector stores",
+    "body": "An embeddings model, such as Amazon Titan Text Embeddings, maps text or images to vectors in which similar meanings are close together. A vector store indexes those vectors for similarity search:\n\n- Amazon OpenSearch Serverless (vector search collection): fast, with capacity billed continuously.\n- Aurora or RDS for PostgreSQL with pgvector: vectors beside relational data, searched and joined in SQL.\n- Amazon S3 Vectors: lowest cost for very large, infrequently queried vector sets, with slower queries.\n- Amazon MemoryDB: in-memory vector search for the lowest latency.\n\nRead more: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html",
+    "commonMistakes": [
+      "Treating TF-IDF or one-hot vectors as embeddings: they encode which words occur, not meaning.",
+      "Paying for an always-on vector database for an archive that is queried a few times an hour."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.1",
+      "task-1.2"
+    ]
+  },
+  {
+    "id": "feature-engineering",
+    "title": "Feature engineering and cleaning",
+    "body": "- Standardization rescales a feature to zero mean and unit variance; min-max normalization rescales to a fixed range. Both matter for distance-based and gradient-based models, and neither changes the shape of a distribution.\n- A log transformation compresses a long right tail.\n- Binning turns a numeric feature into ranges; one-hot encoding turns categories into columns.\n- Imputation fills missing values: the median is robust to outliers, the mean is not.\n- Deduplication and outlier handling come before scaling.\n\nFit scalers and imputers on the training split and apply them to the other splits.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html",
+    "commonMistakes": [
+      "Expecting scaling to fix skew: it changes units, and the tail stays.",
+      "Imputing a skewed column with the mean."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.2",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "knowledge-bases",
+    "title": "Amazon Bedrock Knowledge Bases: chunking and sync",
+    "body": "A knowledge base ingests documents from a data source, splits them into chunks, embeds the chunks and stores them in a vector store. Chunking strategies:\n\n- Fixed-size: chunks of a set token count with overlap.\n- Semantic: splits where the meaning shifts.\n- Hierarchical: small child chunks are searched and their larger parent chunks are returned.\n- None: each file is one chunk.\n\nNew or changed files are indexed when the data source is synced (an ingestion job). Retrieval can use hybrid search, metadata filters and reranking.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html",
+    "commonMistakes": [
+      "Uploading files to S3 and expecting answers to change before a sync has run.",
+      "Changing the chunking strategy or embeddings model in place: both are fixed when the data source or knowledge base is created."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-3",
+      "task-1.2",
+      "task-3.2"
+    ]
+  },
+  {
+    "id": "data-quality",
+    "title": "Data quality rules and labeling",
+    "body": "- AWS Glue Data Quality evaluates rulesets written in DQDL (for example IsComplete, IsUnique, ColumnValues) on Data Catalog tables or inside ETL jobs.\n- AWS Glue DataBrew profiles data and runs data quality rules without code.\n- SageMaker Ground Truth creates labeling jobs (bounding boxes, text classification and more) for private, vendor or Mechanical Turk workforces.\n- Amazon Augmented AI (Amazon A2I) adds human review to predictions from a model that is already working.\n\nRead more: https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html",
+    "commonMistakes": [
+      "Confusing Ground Truth (labels a dataset) with Amazon A2I (reviews predictions).",
+      "Using Model Monitor for pipeline data: it checks endpoint traffic, after ETL."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "fm-customization-data",
+    "title": "Training data for FM customization",
+    "body": "Each customization method takes different data:\n\n- Supervised fine-tuning: labeled examples; in Amazon Bedrock, JSON Lines records such as prompt and completion pairs.\n- Continued pre-training: unlabeled domain text.\n- Distillation: prompts; Amazon Bedrock generates the teacher model's responses, or reuses invocation logs.\n\nValidate before training: every record is well formed and non-empty, within token limits, deduplicated, free of PII and screened for harmful content. The ApplyGuardrail API checks text against a guardrail without invoking a model.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html",
+    "commonMistakes": [
+      "Preparing labeled pairs for continued pre-training.",
+      "Assuming more epochs average out bad records: the model learns them."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.2",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "data-bias",
+    "title": "Bias, class imbalance and data leakage",
+    "body": "- SageMaker Clarify computes pre-training bias metrics on a dataset, such as class imbalance (CI) and difference in proportions of labels (DPL), and post-training metrics on predictions.\n- Class imbalance remedies: oversample the minority class (for example SMOTE), undersample the majority class, or use class weights. Resample the training split and leave the test split untouched.\n- Split time-ordered data by time. A random split lets the model train on the future.\n\nLeakage produces validation scores that production never matches.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-detect-data-bias.html",
+    "commonMistakes": [
+      "Oversampling before the split, so synthetic rows leak into the test set.",
+      "Shuffling time series data before splitting it."
+    ],
+    "tags": [
+      "domain-1",
+      "task-1.3"
+    ]
+  },
+  {
+    "id": "model-selection",
+    "title": "Choosing an approach: AI services, algorithms, FMs",
+    "body": "Start with the least custom option that meets the need:\n\n- AWS AI services need no training: Amazon Textract (forms and tables in documents), Amazon Rekognition (images and video), Amazon Comprehend (text analysis), Amazon Transcribe (speech to text).\n- SageMaker AI built-in algorithms for classic ML: XGBoost and Linear Learner (tabular), k-means (clustering), DeepAR (forecasting).\n- Foundation models for language and generative tasks.\n\nMatch the problem type first, then weigh interpretability, latency and cost. SageMaker Clarify adds feature attributions to tabular models.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html",
+    "commonMistakes": [
+      "Using a foundation model for labeled tabular data that a tree model handles more cheaply.",
+      "Picking Rekognition for forms: it finds words, and Textract returns fields and tables."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.1"
+    ]
+  },
+  {
+    "id": "rag-vs-fine-tuning",
+    "title": "RAG patterns versus customization",
+    "body": "- Retrieval Augmented Generation (RAG) fetches passages at query time: answers follow the documents as they change and can cite sources.\n- Fine-tuning changes model behavior, style or task skill; its knowledge is frozen at training time.\n\nRAG patterns in Amazon Bedrock Knowledge Bases:\n\n- Vector or hybrid search over document chunks.\n- GraphRAG with Amazon Neptune Analytics, for questions that link entities across documents.\n- Structured data retrieval, which turns questions into SQL for a data warehouse.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html",
+    "commonMistakes": [
+      "Fine-tuning to keep up with facts that change daily.",
+      "Tuning chunk sizes to answer multi-document relationship questions."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.1"
+    ]
+  },
+  {
+    "id": "sagemaker-training",
+    "title": "SageMaker AI training jobs",
+    "body": "Three ways to supply training code:\n\n- Built-in algorithms: AWS's code, you bring data and hyperparameters.\n- Script mode: your script runs in a prebuilt framework container (PyTorch, TensorFlow, scikit-learn, Hugging Face) through the SageMaker Python SDK estimator.\n- Bring your own container, for anything the prebuilt images do not cover.\n\nTo train faster, find the bottleneck: distributed training across GPUs and instances for compute, Fast file or Pipe mode for I/O. Managed Spot Training lowers cost, not duration.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/distributed-training.html",
+    "commonMistakes": [
+      "Building a custom image when a framework estimator would run the script as is.",
+      "Expecting Spot capacity to shorten a job."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "hyperparameter-tuning",
+    "title": "Automatic model tuning (AMT)",
+    "body": "SageMaker AI automatic model tuning runs many training jobs to find hyperparameter values that optimize an objective metric. Strategies:\n\n- Bayesian optimization: learns from completed jobs to choose the next values.\n- Random search: independent draws, fully parallel.\n- Grid search: every combination of categorical values.\n- Hyperband: stops weak jobs early by using intermediate metrics.\n\nEarly stopping ends jobs that fall behind. A warm start seeds a tuning job with the results of earlier ones. High parallelism gives Bayesian optimization less to learn from.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html",
+    "commonMistakes": [
+      "Running every job in parallel with the Bayesian strategy.",
+      "Starting a new search from scratch after a small data change."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.2"
+    ]
+  },
+  {
+    "id": "evaluation-metrics",
+    "title": "Evaluation metrics for ML and generative AI",
+    "body": "Classification:\n\n- Recall: share of real positives found. Use when a miss is costly.\n- Precision: share of flagged items that are real. Use when a false alarm is costly.\n- F1 balances the two; accuracy misleads on imbalanced classes.\n\nText generation:\n\n- ROUGE: recall-oriented n-gram overlap, for summarization.\n- BLEU: precision-oriented n-gram overlap, for translation.\n- BERTScore: semantic similarity from embeddings.\n\nRAG: Amazon Bedrock knowledge base evaluations score retrieval alone (context relevance, context coverage) or retrieval plus generation (correctness, faithfulness) with a judge model.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html",
+    "commonMistakes": [
+      "Reporting accuracy for a rare positive class.",
+      "Rating final RAG answers and assuming the retrieval step is fine."
+    ],
+    "tags": [
+      "domain-2",
+      "task-2.3"
+    ]
+  },
+  {
+    "id": "shadow-ab-testing",
+    "title": "Shadow tests and A/B tests",
+    "body": "Both compare a new model with production on live traffic:\n\n- Shadow test: requests are copied to a shadow variant. Callers receive the production variant's response; the shadow response is logged. Safe for checking latency, errors and output differences.\n- A/B test: production variants on one endpoint share traffic by weight. Each variant answers its share, so users see the new model and business results can be measured.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html",
+    "commonMistakes": [
+      "Using a shadow variant to measure user behavior: users never see its output.",
+      "Using an A/B test when customers must not receive the new model's responses."
+    ],
+    "tags": [
+      "domain-2",
+      "domain-4",
+      "task-2.3",
+      "task-4.1"
+    ]
+  },
+  {
+    "id": "inference-options",
+    "title": "SageMaker AI inference options",
+    "body": "- Real-time endpoint: persistent instances, low latency, small payloads, 60-second limit.\n- Serverless inference: scales to zero and bills per use, with cold starts; for intermittent traffic and small payloads.\n- Asynchronous inference: queues requests, payloads up to 1 GB, processing up to an hour, can scale to zero.\n- Batch transform: a job over a whole dataset in S3, no endpoint.\n\nSharing one endpoint:\n\n- Multi-model endpoint: many models, one container, loaded on demand.\n- Multi-container endpoint: up to 15 different containers.\n- Serial inference pipeline: containers chained per request.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html",
+    "commonMistakes": [
+      "Choosing asynchronous inference to score a stored dataset: that is batch transform.",
+      "Confusing multi-model (same container) with multi-container endpoints."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.1"
+    ]
+  },
+  {
+    "id": "agents",
+    "title": "Agents: Amazon Bedrock Agents and AgentCore",
+    "body": "Amazon Bedrock AgentCore is a set of services for running agents built with any framework:\n\n- Runtime hosts the agent code.\n- Gateway turns APIs and Lambda functions into tools that agents reach through the Model Context Protocol (MCP).\n- Memory keeps short-term session context and long-term facts.\n- Identity manages agent credentials.\n- Observability emits traces and spans for each step to CloudWatch.\n\nAmazon Bedrock Agents are configured agents: a version is an immutable snapshot of the working draft, and an alias points to a version. Release or roll back by moving the alias.\n\nRead more: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html",
+    "commonMistakes": [
+      "Pointing production at the working draft of an agent.",
+      "Using prompt caching or a longer context window as agent memory."
+    ],
+    "tags": [
+      "domain-3",
+      "domain-4",
+      "task-3.1",
+      "task-3.2",
+      "task-3.3",
+      "task-4.1"
+    ]
+  },
+  {
+    "id": "endpoint-operations",
+    "title": "Endpoint auto scaling and safe deployments",
+    "body": "Auto scaling: a target tracking policy on the predefined metric SageMakerVariantInvocationsPerInstance keeps the request load per instance at a target. Other metrics, such as latency or GPU utilization, need a custom metric specification.\n\nDeployment guardrails update an endpoint with a blue/green deployment and a traffic shifting mode:\n\n- All at once: all traffic moves in one step.\n- Canary: a small share first, then the rest.\n- Linear: equal steps.\n\nCloudWatch alarms watched during the baking period trigger an automatic rollback to the old fleet.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html",
+    "commonMistakes": [
+      "Splitting traffic with variant weights and expecting an automatic rollback.",
+      "Scaling on client error counts, which more instances do not fix."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.2",
+      "task-3.3"
+    ]
+  },
+  {
+    "id": "containers-networking",
+    "title": "Containers and private networking for ML",
+    "body": "Containers: SageMaker AI pulls training and inference images from Amazon ECR, and model artifacts from S3. Use prebuilt images where possible and extend or build your own for the rest.\n\nNetworking: jobs and endpoints configured with your VPC subnets follow your routes. Without internet access they need VPC endpoints:\n\n- Gateway endpoints for Amazon S3 and DynamoDB.\n- Interface endpoints (AWS PrivateLink) for other services, including the SageMaker AI and Amazon Bedrock APIs.\n\nNetwork isolation blocks all outbound calls from the container itself.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html",
+    "commonMistakes": [
+      "Adding IAM permissions to fix a missing network route.",
+      "Looking for a gateway endpoint for a service other than S3 or DynamoDB."
+    ],
+    "tags": [
+      "domain-3",
+      "domain-4",
+      "task-3.2",
+      "task-4.3"
+    ]
+  },
+  {
+    "id": "pipelines-registry",
+    "title": "SageMaker Pipelines and Model Registry",
+    "body": "- SageMaker Pipelines defines an ML workflow as a graph of steps: processing, training, tuning, condition, model registration and more, with parameters, step caching and lineage.\n- SageMaker Model Registry groups model versions as model packages with metrics and an approval status. A status change emits an EventBridge event that deployment automation can act on.\n- Amazon EventBridge starts pipelines on a schedule or on an event, such as a CloudWatch alarm for drift from Model Monitor.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html",
+    "commonMistakes": [
+      "Retraining on a fixed schedule when the requirement is to retrain on drift.",
+      "Versioning models with S3 object versions or image tags, which carry no approval state."
+    ],
+    "tags": [
+      "domain-3",
+      "task-3.3"
+    ]
+  },
+  {
+    "id": "fm-operations",
+    "title": "Operating FM applications: prompts, logs, stop reasons",
+    "body": "- Prompt Management stores prompts with variables, model and inference settings, compares variants and publishes immutable versions.\n- Model invocation logging (off by default) sends the full request and response of every invocation to CloudWatch Logs or S3. CloudTrail records API activity without the text.\n- CloudWatch has runtime metrics for invocations, latency, token counts and throttles.\n- The stopReason of a response says why generation ended: end_turn, max_tokens (output was cut off), stop_sequence, tool_use, guardrail_intervened or content_filtered.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html",
+    "commonMistakes": [
+      "Looking in CloudTrail for prompt text.",
+      "Treating a max_tokens stop as throttling."
+    ],
+    "tags": [
+      "domain-3",
+      "domain-4",
+      "task-3.3",
+      "task-4.1"
+    ]
+  },
+  {
+    "id": "model-monitor",
+    "title": "SageMaker Model Monitor",
+    "body": "Model Monitor runs scheduled jobs on data captured from an endpoint (or a batch transform job) and compares it with a baseline. Four monitor types:\n\n- Data quality: drift in input statistics.\n- Model quality: accuracy and similar metrics; needs ground truth labels that you upload to S3, merged with captured predictions.\n- Bias drift: Clarify bias metrics over time.\n- Feature attribution drift: changes in SHAP attributions.\n\nViolations go to S3 and CloudWatch, where alarms can notify or start retraining.\n\nRead more: https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html",
+    "commonMistakes": [
+      "Setting up model quality monitoring without a way to supply ground truth labels.",
+      "Forgetting to enable data capture on the endpoint."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.1"
+    ]
+  },
+  {
+    "id": "fm-cost",
+    "title": "Controlling foundation model inference cost",
+    "body": "On-demand FM cost is driven by input and output tokens. Levers:\n\n- Prompt caching: a repeated prompt prefix is read from a cache at a reduced rate.\n- Batch inference: lower price for work that can wait.\n- A smaller or distilled model, or intelligent prompt routing between models of one family.\n- Shorter prompts and a sensible maxTokens.\n\nTo attribute cost, create an application inference profile per team or application and tag it with cost allocation tags.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html",
+    "commonMistakes": [
+      "Using Provisioned Throughput to cut the cost of a long repeated prompt.",
+      "Trying to split cost by model ID when several teams share one model."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.2"
+    ]
+  },
+  {
+    "id": "guardrails-pii",
+    "title": "Guardrails and sensitive data",
+    "body": "- Amazon Bedrock Guardrails checks prompts and responses at run time: content filters, denied topics, word filters, sensitive information filters (block or mask PII), contextual grounding checks and prompt attack detection.\n- Amazon Comprehend detects PII in text and can write redacted copies of documents in S3.\n- Amazon Macie discovers sensitive data in S3 and reports it, without changing the objects.\n- AWS KMS encryption protects data at rest; whoever can decrypt still sees the content.\n\nRead more: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+    "commonMistakes": [
+      "Expecting Macie or encryption to remove PII from training text.",
+      "Using IAM to control what a model says: it controls who may call it."
+    ],
+    "tags": [
+      "domain-1",
+      "domain-4",
+      "task-1.2",
+      "task-4.3"
+    ]
+  },
+  {
+    "id": "security-auditing",
+    "title": "Scanning, auditing and compliance",
+    "body": "- Amazon Inspector enhanced scanning: scans ECR images for OS and language package vulnerabilities at push and again as new CVEs are published. ECR basic scanning runs at push or on request.\n- AWS CloudTrail: who called which API, when.\n- AWS Config: records resource configurations and evaluates them against rules, such as a managed rule for notebook instances with direct internet access.\n- Amazon GuardDuty: threat detection from logs and runtime signals.\n\nRead more: https://docs.aws.amazon.com/inspector/latest/user/scanning-ecr.html",
+    "commonMistakes": [
+      "Using CloudTrail to answer 'is this resource compliant right now?': that is AWS Config.",
+      "Relying on scan-on-push alone for images that stay deployed for months."
+    ],
+    "tags": [
+      "domain-4",
+      "task-4.3"
+    ]
+  }
+]
