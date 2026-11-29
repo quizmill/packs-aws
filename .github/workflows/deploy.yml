@@ -9,11 +9,16 @@ name: Deploy
 # Every top-level directory with a pack.json is a pack (scripts/plan.mjs).
 # A push deploys only the packs it changed; the cron, an engine release and
 # a manual run deploy all of them (or the one named in the manual run).
-# Each app is served at https://<directory>.quizmill.dev; the custom domain
-# is attached to the Pages project in Cloudflare, not set here.
+# Each app is served at https://<directory>.quizmill.dev; the plan job
+# attaches that custom domain to the pack's Pages project and adds its DNS
+# record when they are missing (scripts/domains.mjs), so a new pack needs no
+# step in the Cloudflare dashboard.
 #
 # Required org (or repo) secrets:
-#   CLOUDFLARE_API_TOKEN    token with "Cloudflare Pages — Edit"
+#   CLOUDFLARE_API_TOKEN    token with "Cloudflare Pages — Edit"; to attach
+#                           a new pack's domain it also needs "Zone — Read"
+#                           and "DNS — Edit" on the quizmill.dev zone
+#                           (without them the deploy still runs and warns)
 #   CLOUDFLARE_ACCOUNT_ID   the quizmill Cloudflare account id
 # Optional (enables cloud sync):
 #   NEXT_PUBLIC_SYNC_URL
@@ -92,6 +97,19 @@ jobs:
             npx --yes wrangler@4 pages project create "$project" --production-branch=main \
               || echo "$project already exists (or create skipped), continuing"
           done
+      # A new pack answers on <directory>.quizmill.dev without a visit to the
+      # Cloudflare dashboard: attach the domain to the project and add its
+      # proxied CNAME if neither is there yet (scripts/domains.mjs). A no-op
+      # once the domain is active. A missing token permission is a warning
+      # in the run, never a failed deploy.
+      - name: Ensure the custom domains are attached
+        if: steps.plan.outputs.packs != '[]'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PACKS: ${{ steps.plan.outputs.packs }}
+        run: node scripts/domains.mjs
 
   deploy:
     needs: plan
