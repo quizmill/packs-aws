@@ -1,15 +1,10 @@
 # packs-aws — quizmill practice packs for the AWS certifications
 
-Every directory here is one [quizmill](https://github.com/quizmill/quizmill)
-learning pack, deployed as its own installable practice app.
-
-| Directory | Exam | App | What it is |
-|---|---|---|---|
-| [`aws-clf`](aws-clf) | Cloud Practitioner (CLF-C02) | [aws-clf.quizmill.dev](https://aws-clf.quizmill.dev) | 30-question sample of the paid bank |
-| [`aws-genai`](aws-genai) | Generative AI Developer – Professional (AIP-C01) | [aws-genai.quizmill.dev](https://aws-genai.quizmill.dev) | 30-question sample of the paid bank |
-| [`aws-saa`](aws-saa) | Solutions Architect – Associate (SAA-C03) | [aws-saa.quizmill.dev](https://aws-saa.quizmill.dev) | free bank |
-| [`aws-aif`](aws-aif) | AI Practitioner (AIF-C01) | [aws-aif.quizmill.dev](https://aws-aif.quizmill.dev) | 30-question sample of the full bank |
-| [`aws-arch-pro`](aws-arch-pro) | Solutions Architect – Professional (SAP-C02) | [aws-arch-pro.quizmill.dev](https://aws-arch-pro.quizmill.dev) | free bank |
+Every top-level directory with a `pack.json` is one
+[quizmill](https://github.com/quizmill/quizmill) learning pack, deployed as
+its own installable practice app at `<directory>.quizmill.dev`. The pack's
+own `README.md` says which exam it covers and what is in it. The live apps
+are listed at <https://quizmill.dev/packs>.
 
 These packs are unofficial and not affiliated with or endorsed by AWS. Each
 pack carries its own `README.md`, and its own `LICENSE` and `NOTICE.md`
@@ -25,9 +20,11 @@ npx quizmill validate aws-saa   # schema + cross-reference checks
 
 ## Two kinds of pack
 
-- **Free banks** (`aws-saa`, `aws-arch-pro`) are edited here.
+- **Banks edited here** (a directory without a `.derived.json`, such as
+  `aws-saa`) hold all their questions in this repo.
   Issues and pull requests are welcome.
-- **Samples** (`aws-clf`, `aws-genai`, `aws-aif`) are generated. Their `pack.json`,
+- **Samples** (a directory with a `.derived.json`, such as `aws-clf`) are
+  generated. Their `pack.json`,
   `questions.json`, `concepts.json` and `scenarios.json` are written by CI
   from the paid bank, so a pull request that changes them fails CI. Each
   has a `.derived.json` naming the generated files. Report a problem with a
