@@ -9,7 +9,7 @@ author.
   new directory with `pack.json` and `questions.json`; CI and the deploy
   workflow discover it. Don't add per-pack workflows, and don't list packs
   one by one in a root file: a new pack touches only its own directory.
-- **`aws-clf`, `aws-genai`, `aws-aif` and `aws-dva` are generated samples.** Never edit
+- **`aws-clf`, `aws-genai`, `aws-aif`, `aws-dop` and `aws-dva` are generated samples.** Never edit
   the files listed in their `.derived.json`; change the question in
   `quizmill/packs-aws-full` and the sample follows on merge. Their
   `README.md`, `NOTICE.md` and `LICENSE` are edited here. A sample has the
