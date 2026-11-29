@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "id": "aws-dop",
+  "title": "AWS DevOps Engineer Professional",
+  "description": "Practice for the AWS Certified DevOps Engineer - Professional (DOP-C02) exam - CI/CD, infrastructure as code, resilience, monitoring, incident response and security automation on AWS.",
+  "homeSubtitle": "Grind toward DOP-C02.",
+  "themeColor": "#ff9900",
+  "categories": [
+    {
+      "key": "sdlc-automation",
+      "label": "SDLC Automation",
+      "shortLabel": "SDLC",
+      "icon": "🚀",
+      "weight": 0.22
+    },
+    {
+      "key": "config-iac",
+      "label": "Configuration Management and IaC",
+      "shortLabel": "Config & IaC",
+      "icon": "🧱",
+      "weight": 0.17
+    },
+    {
+      "key": "resilience",
+      "label": "Resilient Cloud Solutions",
+      "shortLabel": "Resilience",
+      "icon": "🛟",
+      "weight": 0.15
+    },
+    {
+      "key": "monitoring-logging",
+      "label": "Monitoring and Logging",
+      "shortLabel": "Monitoring",
+      "icon": "📈",
+      "weight": 0.15
+    },
+    {
+      "key": "incident-response",
+      "label": "Incident and Event Response",
+      "shortLabel": "Incidents",
+      "icon": "🚨",
+      "weight": 0.14
+    },
+    {
+      "key": "security-compliance",
+      "label": "Security and Compliance",
+      "shortLabel": "Security",
+      "icon": "🛡️",
+      "weight": 0.17
+    }
+  ],
+  "levelsLabel": "Tier",
+  "levels": [
+    {
+      "key": "easy",
+      "label": "Easy"
+    },
+    {
+      "key": "hard",
+      "label": "Hard"
+    },
+    {
+      "key": "veryhard",
+      "label": "Very hard"
+    }
+  ],
+  "exam": {
+    "label": "DOP-C02 exam",
+    "passPct": 75,
+    "scaled": true,
+    "questionCount": 75,
+    "durationMinutes": 180
+  },
+  "games": {},
+  "sources": [
+    {
+      "label": "Original",
+      "name": "quizmill exam-style questions",
+      "blurb": "Questions written for this pack in the official exam's style, each grounded in the public AWS documentation page named in its sourceRef.",
+      "url": "https://github.com/quizmill/packs-aws/tree/main/aws-dop"
+    },
+    {
+      "label": "AWS",
+      "name": "DOP-C02 exam guide",
+      "blurb": "Domains, weights and task statements follow the official AWS Certified DevOps Engineer - Professional (DOP-C02) exam guide.",
+      "url": "https://docs.aws.amazon.com/aws-certification/latest/devops-engineer-professional-02/devops-engineer-professional-02.html"
+    }
+  ],
+  "upgrade": {
+    "title": "Get the full bank — 75 questions",
+    "url": "https://admin.quizmill.dev/v1/buy/aws-dop",
+    "price": "$3",
+    "blurb": "This app is a 30-question sample. The full bank has all 75 questions across the same six domains and three tiers, unlocks in place with a licence key under Packs → Have a licence key?, and gets new questions as updates.",
+    "packId": "aws-dop",
+    "unlockUrl": "https://sync.quizmill.dev"
+  }
+}
