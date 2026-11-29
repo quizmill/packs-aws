@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 2,
+  "id": "aws-mla",
+  "title": "AWS Machine Learning Engineer Associate",
+  "description": "Practice for the AWS Certified Machine Learning Engineer - Associate (MLA-C02) exam - data preparation, model and FM development, deployment, and operating and securing ML and AI on AWS.",
+  "homeSubtitle": "Grind toward MLA-C02.",
+  "themeColor": "#ff9900",
+  "categories": [
+    {
+      "key": "data-preparation",
+      "label": "Data Preparation for ML and AI",
+      "shortLabel": "Data Prep",
+      "icon": "🧹",
+      "weight": 0.28
+    },
+    {
+      "key": "model-development",
+      "label": "ML Model and Foundation Model (FM) Development",
+      "shortLabel": "Model Dev",
+      "icon": "🧠",
+      "weight": 0.24
+    },
+    {
+      "key": "deployment-orchestration",
+      "label": "Deployment and Orchestration of ML and AI Workflows",
+      "shortLabel": "Deployment",
+      "icon": "🚀",
+      "weight": 0.24
+    },
+    {
+      "key": "operations-security",
+      "label": "Operating, Monitoring, and Securing ML and AI Solutions",
+      "shortLabel": "Ops & Security",
+      "icon": "🛡️",
+      "weight": 0.24
+    }
+  ],
+  "levelsLabel": "Tier",
+  "levels": [
+    {
+      "key": "easy",
+      "label": "Easy"
+    },
+    {
+      "key": "hard",
+      "label": "Hard"
+    },
+    {
+      "key": "veryhard",
+      "label": "Very hard"
+    }
+  ],
+  "exam": {
+    "label": "MLA-C02 exam",
+    "passPct": 72,
+    "scaled": true,
+    "questionCount": 65,
+    "durationMinutes": 130
+  },
+  "games": {},
+  "sources": [
+    {
+      "label": "Original",
+      "name": "quizmill exam-style questions",
+      "blurb": "Questions written for this pack in the official exam's style, each grounded in the public AWS documentation page named in its sourceRef.",
+      "url": "https://github.com/quizmill/packs-aws/tree/main/aws-mla"
+    },
+    {
+      "label": "AWS",
+      "name": "MLA-C02 exam guide",
+      "blurb": "Domains, weights and task statements follow the official AWS Certified Machine Learning Engineer - Associate (MLA-C02) exam guide.",
+      "url": "https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html"
+    }
+  ],
+  "upgrade": {
+    "title": "Get the full bank — 75 questions",
+    "url": "https://admin.quizmill.dev/v1/buy/aws-mla",
+    "price": "$3",
+    "blurb": "This app is a 30-question sample. The full bank has all 75 questions across the same four domains and three tiers, unlocks in place with a licence key under Packs → Have a licence key?, and gets new questions as updates.",
+    "packId": "aws-mla",
+    "unlockUrl": "https://sync.quizmill.dev"
+  }
+}

@@ -1,0 +1,1186 @@
+[
+  {
+    "id": "aws-dop-easy-d1-1",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "codebuild-builds",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A CodeBuild project runs integration tests that need a database password. Today the password is a plaintext environment variable on the project, so it is visible in the console and in the build logs whenever a script echoes its environment. The password is already stored in AWS Secrets Manager.\n\nWhich change keeps the password out of the project configuration and the logs with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Change the environment variable type to PLAINTEXT with a KMS-encrypted value and decrypt it in a pre_build command",
+        "explanation": "The variable is still part of the project configuration, and custom decryption is more work than a native secret reference."
+      },
+      {
+        "key": "B",
+        "text": "Store the password in an encrypted file in the source repository and decrypt it with AWS KMS in the buildspec install phase",
+        "explanation": "This keeps a copy of the secret in the repository and adds decryption steps to maintain; the secret already lives in Secrets Manager."
+      },
+      {
+        "key": "C",
+        "text": "Move the password to an S3 object encrypted with SSE-KMS and download it with the AWS CLI at the start of each build",
+        "explanation": "It works but adds a download step and a second place to manage the secret, when CodeBuild can read Secrets Manager directly."
+      },
+      {
+        "key": "D",
+        "text": "Reference the secret under secrets-manager in the buildspec env section and grant the service role read access to it"
+      }
+    ],
+    "explanation": "CodeBuild resolves secrets at build time when the buildspec (or the project) declares the variable under env/secrets-manager, or with the SECRETS_MANAGER type. The value never appears in the project configuration and CodeBuild masks it in the logs. The service role only needs secretsmanager:GetSecretValue on that secret. Committing an encrypted file, hand-rolled KMS decryption or an S3 download all add moving parts and keep extra copies of the secret. Read more: https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dop-hard-d1-2",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "pipeline-design",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A company runs CodePipeline in a tooling account. The final stage must deploy a CloudFormation stack into a separate production account. The pipeline was created with the default settings, and the deploy action fails with an access denied error on the artifact store.\n\nWhich TWO changes are required for the cross-account deployment to work? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Share the default aws/s3 managed key with the production account by adding the account to its key policy",
+        "explanation": "The key policy of an AWS managed key cannot be edited, so it cannot be shared with another account."
+      },
+      {
+        "key": "B",
+        "text": "Turn on S3 Cross-Region Replication so that the artifact bucket is copied into a bucket in the production account",
+        "explanation": "Replication copies objects elsewhere, but the action still reads the pipeline's artifact store and still lacks permission to decrypt it."
+      },
+      {
+        "key": "C",
+        "text": "Create a role in the production account that the pipeline role can assume, and set it as the role of the deploy action"
+      },
+      {
+        "key": "D",
+        "text": "Encrypt the artifact bucket with a customer managed KMS key whose key policy lets the production account role use it"
+      },
+      {
+        "key": "E",
+        "text": "Add the production account ID to the trust policy of the pipeline's service role in the tooling account",
+        "explanation": "The trust runs the other way: the production role must trust the tooling account so that the pipeline can assume it."
+      }
+    ],
+    "explanation": "A cross-account action needs two things. First, the artifact store must use a customer managed KMS key, because the default AWS managed key cannot be shared; its key policy (and the bucket policy) must allow the production account. Second, the action must name a role in the production account that the pipeline's service role can assume; that role reads the artifact and calls CloudFormation. Replicating the bucket or letting the production account assume the pipeline's role does not give the action permission to decrypt and read the pipeline's artifacts. Read more: https://docs.aws.amazon.com/codepipeline/latest/userguide/pipelines-create-cross-account.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codepipeline/latest/userguide/pipelines-create-cross-account.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.1"
+    ],
+    "correctKeys": [
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "aws-dop-veryhard-d1-9",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "codedeploy-strategies",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An Amazon ECS service on Fargate is deployed with CodeDeploy blue/green. The team wants to run automated smoke tests against the replacement task set before any production traffic reaches it. If the tests fail, the deployment must roll back automatically and users must see no change.\n\nWhich configuration meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add an AfterInstall hook in the AppSpec file that invokes a Lambda function to call the production listener and report the result to CodeDeploy",
+        "explanation": "After install the replacement task set receives no traffic from any listener, so calls to the production listener reach the original tasks."
+      },
+      {
+        "key": "B",
+        "text": "Add an AfterAllowTraffic hook in the AppSpec file that invokes a Lambda function to run the tests against the production listener and report the result",
+        "explanation": "This hook runs after production traffic has shifted, so users already reach the new tasks when the tests run."
+      },
+      {
+        "key": "C",
+        "text": "Add a test listener and an AfterAllowTestTraffic hook in the AppSpec file that invokes a Lambda function to run the tests and report the result"
+      },
+      {
+        "key": "D",
+        "text": "Add a container health check to the task definition that runs the smoke tests and let the ECS deployment circuit breaker roll back on failure",
+        "explanation": "The deployment circuit breaker belongs to ECS rolling updates; with the CodeDeploy controller, traffic shifting and rollback are driven by CodeDeploy."
+      }
+    ],
+    "explanation": "For ECS blue/green deployments, CodeDeploy can route a test listener to the replacement task set first. The AfterAllowTestTraffic lifecycle hook then runs a Lambda function, which tests through the test listener and calls PutLifecycleEventHookExecutionStatus with Succeeded or Failed. A failure stops the deployment and rolls back before the production listener is rerouted. AfterInstall runs before test traffic is routed, AfterAllowTraffic runs after production traffic has moved, and the ECS circuit breaker applies to rolling deployments. Read more: https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.2"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-easy-d1-10",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "artifact-repositories",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A CI pipeline pushes a new container image to an Amazon ECR repository on every commit. The repository now holds thousands of untagged images and storage costs keep rising. Images tagged with a release version must be kept.\n\nWhich solution reduces the storage cost with the LEAST operational effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Enable an S3 Lifecycle rule on the bucket behind the repository to move image layers to S3 Glacier Flexible Retrieval",
+        "explanation": "ECR manages its own storage; customers cannot apply S3 Lifecycle rules to it."
+      },
+      {
+        "key": "B",
+        "text": "Schedule a Lambda function that lists the images in the repository each night and calls BatchDeleteImage for untagged ones",
+        "explanation": "This works but is custom code to write, schedule and monitor for something ECR does natively."
+      },
+      {
+        "key": "C",
+        "text": "Add an ECR lifecycle policy with a rule that expires untagged images more than 14 days after they were pushed"
+      },
+      {
+        "key": "D",
+        "text": "Turn on tag immutability for the repository so that the pipeline stops creating untagged images when it pushes",
+        "explanation": "Tag immutability blocks overwriting an existing tag; it removes no images and breaks pushes that reuse a tag."
+      }
+    ],
+    "explanation": "ECR lifecycle policies expire images by rule: by tag status (untagged, tagged with a prefix or pattern, any), by age since push, or by image count. A rule for untagged images older than 14 days cleans up continuously with no code, while the tagged releases are untouched. A scheduled Lambda function duplicates the feature, tag immutability does a different job, and ECR storage is not an S3 bucket you can manage. Read more: https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d1-11",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "artifact-repositories",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "Developers and CodeBuild projects install npm packages directly from the public registry. The security team wants one internal endpoint that serves both the company's private packages and public packages, keeps a copy of every public package version that was used, and lets the team control which packages enter.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a CodeArtifact repository for private packages with an upstream repository connected to the public npm registry"
+      },
+      {
+        "key": "B",
+        "text": "Create an S3 bucket for package tarballs behind CloudFront and point the npm client at the distribution's domain name",
+        "explanation": "A bucket is no npm registry: it cannot resolve versions or fetch and cache public packages on demand."
+      },
+      {
+        "key": "C",
+        "text": "Create a CodeArtifact repository for private packages and configure the npm client with two registries, internal first and public second",
+        "explanation": "Clients would still download public packages directly, so nothing is cached or controlled in one place."
+      },
+      {
+        "key": "D",
+        "text": "Create an Amazon ECR repository for private packages and enable a pull through cache rule for the public npm registry",
+        "explanation": "ECR stores container images and OCI artifacts; its pull through cache works with container registries, not npm."
+      }
+    ],
+    "explanation": "A CodeArtifact repository can have upstream repositories, and a repository can have an external connection to a public registry such as npmjs. When a client asks the private repository for a package it does not hold, CodeArtifact fetches it through the upstream, stores that version, and serves it from then on. Clients use one endpoint, used versions are retained, and package origin controls decide what may come from upstream. S3 and ECR are not npm registries, and a second client-side registry bypasses the control point. Read more: https://docs.aws.amazon.com/codeartifact/latest/ug/repos-upstream.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codeartifact/latest/ug/repos-upstream.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-easy-d1-14",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "codedeploy-strategies",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team deploys a Lambda function with AWS SAM. Every release currently switches 100% of invocations to the new version at once. The team wants each release to send 10% of traffic to the new version for 5 minutes and roll back automatically if the function's error alarm fires.\n\nWhich change meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Set AutoPublishAlias and a DeploymentPreference of type Canary10Percent5Minutes with the alarm in the SAM template"
+      },
+      {
+        "key": "B",
+        "text": "Create two Lambda functions and a Route 53 weighted record set that sends 10% of DNS queries to the new function",
+        "explanation": "Lambda functions are invoked through the Lambda API or event sources, so DNS weighting does not apply to them."
+      },
+      {
+        "key": "C",
+        "text": "Set reserved concurrency on the new function version to 10% of the account limit for 5 minutes after each release",
+        "explanation": "Reserved concurrency caps how many invocations a function can run at once; it does not split traffic between versions."
+      },
+      {
+        "key": "D",
+        "text": "Create an API Gateway canary release on the stage that sends 10% of requests to a second copy of the function",
+        "explanation": "A stage canary can split API traffic, but rollback on the function alarm would need extra automation, and other event sources bypass it."
+      }
+    ],
+    "explanation": "With AutoPublishAlias, SAM publishes a new version on each deployment and points an alias at it. A DeploymentPreference makes SAM create a CodeDeploy application that shifts the alias gradually: Canary10Percent5Minutes sends 10% to the new version, waits 5 minutes, then moves the rest. Alarms listed in the preference trigger an automatic rollback to the previous version. Reserved concurrency, API Gateway canaries and DNS weights do not give alias traffic shifting with alarm-based rollback. Read more: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/automating-updates-to-serverless-apps.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/automating-updates-to-serverless-apps.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.4"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-hard-d1-15",
+    "categoryKey": "sdlc-automation",
+    "conceptId": "codedeploy-strategies",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An application runs on EC2 instances in an Auto Scaling group behind an Application Load Balancer and is deployed in place with CodeDeploy, half of the fleet at a time. During deployments the application has half its capacity, and a bad release takes 20 minutes to roll back because the previous revision is reinstalled. The business wants full capacity during deployments and rollback within a minute or two.\n\nWhich deployment approach meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Switch the deployment group to blue/green with a copied Auto Scaling group, and keep the original instances for an hour"
+      },
+      {
+        "key": "B",
+        "text": "Keep the in-place deployment type and raise the Auto Scaling group's desired capacity to double before each deployment",
+        "explanation": "Extra instances help with capacity, but rollback is still a full redeployment of the previous revision."
+      },
+      {
+        "key": "C",
+        "text": "Keep the in-place deployment type and change the deployment configuration to CodeDeployDefault.OneAtATime for the group",
+        "explanation": "Capacity loss is smaller, but deployments take far longer and rollback still means reinstalling the old revision."
+      },
+      {
+        "key": "D",
+        "text": "Switch the deployment group to blue/green and terminate the original instances as soon as traffic is rerouted",
+        "explanation": "Without the original instances there is nothing to route back to, so rollback means building a new fleet."
+      }
+    ],
+    "explanation": "In an EC2 blue/green deployment, CodeDeploy provisions a replacement fleet (for example by copying the Auto Scaling group), installs the revision there, and reroutes the load balancer once the new instances are healthy, so capacity is never reduced. If the deployment group keeps the original instances for a wait period, rolling back is only a matter of rerouting traffic to them. In-place configurations always take instances out of service and roll back by redeploying. Read more: https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-groups-create-blue-green.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-groups-create-blue-green.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-1",
+      "task-1.4"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-easy-d2-1",
+    "categoryKey": "config-iac",
+    "conceptId": "cfn-change-safety",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A team is about to update a production CloudFormation stack that contains an Amazon RDS DB instance. An engineer changed several properties in the template and is unsure whether any of them will cause the database to be replaced.\n\nHow can the team find out what the update will do before it changes any resource?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Run drift detection on the stack and review the property differences that are reported for the DB instance",
+        "explanation": "Drift detection compares deployed resources with the current template; it says nothing about a proposed template."
+      },
+      {
+        "key": "B",
+        "text": "Run the validate-template command on the new template and review the list of resources that are returned",
+        "explanation": "Validation checks template syntax and returns parameters and capabilities, not the effect on existing resources."
+      },
+      {
+        "key": "C",
+        "text": "Create a change set for the stack and review the action and replacement fields for each resource"
+      },
+      {
+        "key": "D",
+        "text": "Update the stack with rollback on failure disabled and review the stack events while the update is running",
+        "explanation": "This applies the change to production first; a replacement would already be under way when it shows in the events."
+      }
+    ],
+    "explanation": "A change set is a preview: CloudFormation compares the stack with the proposed template and parameters and lists each resource it would add, modify or remove, including whether a modification requires replacement (True, False or Conditional). Nothing changes until the change set is executed. Drift detection looks at out-of-band changes to the current stack, validate-template checks syntax, and watching events means the update has already started. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d2-2",
+    "categoryKey": "config-iac",
+    "conceptId": "multi-account-setup",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A company uses AWS Organizations with 150 accounts. Every account in the Workloads OU must have the same IAM roles and AWS Config rules, defined in one CloudFormation template. Accounts are added to the OU weekly, and new accounts must receive the resources without anyone running a deployment. Accounts that leave the OU should lose the resources.\n\nWhich solution meets these requirements with the LEAST operational effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an EventBridge rule on the CreateAccount event that starts a CodeBuild project to deploy the template",
+        "explanation": "This is custom automation to build and operate, it misses accounts moved into the OU, and nothing removes stacks on exit."
+      },
+      {
+        "key": "B",
+        "text": "Create a stack set with service-managed permissions that targets the Workloads OU, with automatic deployment"
+      },
+      {
+        "key": "C",
+        "text": "Create a Service Catalog product from the template and share the portfolio with the Workloads OU for launching",
+        "explanation": "Sharing a portfolio only makes the product available; someone in each account still has to launch it."
+      },
+      {
+        "key": "D",
+        "text": "Create a stack set with self-managed permissions and add each new account ID to the stack set's deployment targets",
+        "explanation": "Self-managed stack sets need execution roles created in every account and a manual update for each new account."
+      }
+    ],
+    "explanation": "With service-managed permissions, StackSets uses trusted access with AWS Organizations: it creates the needed roles itself and can target OUs. When automatic deployment is enabled, StackSets deploys stack instances to accounts that are added to a target OU and, by default, deletes them when an account is removed. Self-managed permissions, an EventBridge-driven build or a shared Service Catalog portfolio all leave per-account work or gaps. Read more: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-2",
+      "task-2.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dop-veryhard-d2-9",
+    "categoryKey": "config-iac",
+    "conceptId": "organizations-scps",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An organization's root has the default FullAWSAccess SCP attached. The Sandbox OU has that default policy replaced by a single SCP that allows only ec2:* and s3:*. An account in the Sandbox OU has FullAWSAccess attached directly to it. A developer in that account uses a role with the AdministratorAccess policy and receives an access denied error when calling DynamoDB. No policy in the organization or the account contains a Deny statement. Other OUs must stay unaffected.\n\nWhich change lets the developer use DynamoDB?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Attach an inline policy that allows dynamodb:* to the developer's role in the account",
+        "explanation": "The role already allows every action; identity policies cannot grant what the SCPs above the account filter out."
+      },
+      {
+        "key": "B",
+        "text": "Attach an SCP that allows dynamodb:* directly to the developer's account in the Sandbox OU",
+        "explanation": "The account already has FullAWSAccess; the action is still filtered out at the OU level, where no SCP allows it."
+      },
+      {
+        "key": "C",
+        "text": "Attach an SCP that allows dynamodb:* to the organization's root alongside FullAWSAccess",
+        "explanation": "The root already allows the action through FullAWSAccess; the missing allow is at the Sandbox OU."
+      },
+      {
+        "key": "D",
+        "text": "Attach an SCP that allows dynamodb:* to the Sandbox OU, or add the action to the OU's existing SCP"
+      }
+    ],
+    "explanation": "For an action to be permitted in an account, an SCP must allow it at every level of the path: the root, each OU above the account, and the account itself. Here the root and the account allow everything, but the Sandbox OU's only SCP allows just EC2 and S3, so DynamoDB is implicitly denied at that level. The fix is an allow for DynamoDB at the Sandbox OU. Adding allows at the account, at the root, or in IAM leaves the gap at the OU. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-2",
+      "task-2.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dop-easy-d2-10",
+    "categoryKey": "config-iac",
+    "conceptId": "ssm-fleet",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company runs 400 EC2 instances with Amazon Linux and Windows Server, all managed by AWS Systems Manager. Security patches must be approved seven days after release and installed every Sunday at 02:00, with a report of which instances are missing patches.\n\nWhich solution meets these requirements with the LEAST operational effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Use EC2 Image Builder to build patched AMIs each Sunday, and replace the 400 instances with new ones launched from those images",
+        "explanation": "Replacing every instance weekly is far more disruptive than patching in place and gives no missing-patch report."
+      },
+      {
+        "key": "B",
+        "text": "Use a cron job on each instance that runs the operating system's package updater on Sundays, and send the output to CloudWatch Logs",
+        "explanation": "Per-instance cron jobs have no approval delay or central compliance view, and need separate handling for Windows."
+      },
+      {
+        "key": "C",
+        "text": "Use Patch Manager with patch baselines that auto-approve after seven days, and a maintenance window that runs the patch task on Sundays"
+      },
+      {
+        "key": "D",
+        "text": "Use Amazon Inspector to scan the instances continuously, and install the updates it reports with a Run Command task each Sunday",
+        "explanation": "Inspector reports a vulnerability as soon as it is known, with no seven-day approval rule, and the glue to install updates is custom."
+      }
+    ],
+    "explanation": "Patch Manager, a capability of Systems Manager, uses patch baselines with approval rules (for example, approve security patches seven days after release) for each operating system. A maintenance window, or a patch policy, runs the scan-and-install operation on a schedule, and patch compliance reports show which instances are missing which patches. Image rebuilds, Inspector and cron jobs do not combine approval rules, scheduling and compliance reporting. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d2-12",
+    "categoryKey": "config-iac",
+    "conceptId": "event-driven-ops",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A nightly automation is implemented as one Lambda function: it creates an RDS snapshot, waits for it to become available, copies it to another Region, waits again, and then updates a ticket. Snapshots have grown, and the function now hits the 15-minute timeout while waiting. Failures in the middle leave the process half done with no retry.\n\nWhich redesign solves these problems with the LEAST operational overhead?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Raise the function's memory setting to the maximum and have it invoke itself again shortly before the timeout is reached",
+        "explanation": "Recursive self-invocation is fragile, has to pass state by hand, and waiting is not sped up by memory."
+      },
+      {
+        "key": "B",
+        "text": "Split the steps into Lambda functions orchestrated by a Step Functions state machine with Wait, Choice and Retry"
+      },
+      {
+        "key": "C",
+        "text": "Put a message on an SQS queue for each step and let the function poll the queue with a long visibility timeout",
+        "explanation": "Queues can chain steps, but waiting, branching, retries and progress tracking all have to be coded by hand."
+      },
+      {
+        "key": "D",
+        "text": "Move the function's code into a container on an EC2 instance that is started by a scheduled EventBridge rule each night",
+        "explanation": "This removes the timeout but adds a server to patch and still has no built-in state tracking or retries."
+      }
+    ],
+    "explanation": "Step Functions standard workflows run for up to a year and keep the state of each execution. Wait states pause without consuming compute, Choice states loop until the snapshot status is available, and Retry and Catch handle failures per step, so each Lambda function only makes a quick API call. An EC2 host, a self-invoking function or hand-built queue chaining either add infrastructure or re-implement orchestration. Read more: https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-2",
+      "task-2.3"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dop-easy-d3-1",
+    "categoryKey": "resilience",
+    "conceptId": "ha-multi-az",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application uses a single Amazon RDS for PostgreSQL DB instance in one Availability Zone. The business requires that the database keep running through the loss of an Availability Zone, with failover that needs no operator action and no change to the application's connection string.\n\nWhich change meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Convert the DB instance to a Multi-AZ deployment with a synchronous standby in another Availability Zone"
+      },
+      {
+        "key": "B",
+        "text": "Move the DB instance to a larger instance class with Provisioned IOPS storage in the same Availability Zone",
+        "explanation": "More capacity does nothing about the loss of the Availability Zone the instance runs in."
+      },
+      {
+        "key": "C",
+        "text": "Create a read replica in another Availability Zone and promote it by hand when the primary becomes unavailable",
+        "explanation": "Promotion is a manual step, replication is asynchronous, and the promoted replica has a different endpoint."
+      },
+      {
+        "key": "D",
+        "text": "Increase the backup retention period to 35 days and restore the latest backup into another Availability Zone",
+        "explanation": "A restore takes operator action and time, creates a new endpoint, and loses the changes since the last backup."
+      }
+    ],
+    "explanation": "In a Multi-AZ DB instance deployment, RDS keeps a synchronous standby replica in a different Availability Zone and fails over to it automatically when the primary or its zone fails. The DB endpoint's DNS name stays the same and is repointed to the standby, so the application reconnects without a configuration change. A read replica needs manual promotion, a backup restore is slow and lossy, and a bigger instance stays in one zone. Read more: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-hard-d3-3",
+    "categoryKey": "resilience",
+    "conceptId": "multi-region-data",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A gaming company serves players from us-east-1 and eu-west-1. Player profiles are stored in a DynamoDB table in us-east-1. European players complain about slow profile updates, and the company wants the application in each Region to read and write locally and to keep working if the other Region becomes unavailable.\n\nWhich solution meets these requirements with the LEAST operational effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a second table in eu-west-1 and copy changes in both directions with DynamoDB Streams and Lambda functions in each Region",
+        "explanation": "Hand-built two-way replication has to handle conflicts, loops and failures that global tables manage for you."
+      },
+      {
+        "key": "B",
+        "text": "Add an eu-west-1 replica to the table to make it a DynamoDB global table, and point each Region's application at its local replica"
+      },
+      {
+        "key": "C",
+        "text": "Create an on-demand backup of the table every hour and restore it to a new table in eu-west-1 if us-east-1 becomes unavailable",
+        "explanation": "Restores take time and lose up to an hour of writes, and European writes stay slow in normal operation."
+      },
+      {
+        "key": "D",
+        "text": "Create a DynamoDB Accelerator (DAX) cluster in eu-west-1 in front of the us-east-1 table for the European application servers",
+        "explanation": "DAX is a read cache placed in the same Region as its table; writes would still travel to us-east-1."
+      }
+    ],
+    "explanation": "A DynamoDB global table has a replica table in each chosen Region. Every replica accepts reads and writes, and DynamoDB replicates changes between Regions automatically, resolving concurrent writes with last-writer-wins in the default multi-Region eventual consistency mode. Each Region's application uses its local endpoint and keeps working if another Region is down. Custom stream replication, a cache or backups do not provide local writes in both Regions. Read more: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-3",
+      "task-3.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dop-veryhard-d3-8",
+    "categoryKey": "resilience",
+    "conceptId": "scaling",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An application runs in an EC2 Auto Scaling group with a target tracking policy. Each new instance needs eight minutes after launch to install and warm up the application before it can take traffic. Traffic bursts arrive at irregular times several times a day, and the fleet is overloaded for most of each burst. The company wants new capacity within a minute or two and wants to keep the cost of idle capacity low.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Add a warm pool of pre-initialized instances kept in the Stopped state to the Auto Scaling group"
+      },
+      {
+        "key": "B",
+        "text": "Add a predictive scaling policy to the Auto Scaling group in forecast and scale mode",
+        "explanation": "Predictive scaling relies on recurring patterns in past load; bursts at irregular times are not forecast."
+      },
+      {
+        "key": "C",
+        "text": "Raise the minimum size of the Auto Scaling group to the capacity needed during a burst",
+        "explanation": "This removes the delay by running peak capacity around the clock, the most expensive way to hold idle capacity."
+      },
+      {
+        "key": "D",
+        "text": "Replace the target tracking policy with a step scaling policy that adds more instances per step",
+        "explanation": "Larger steps launch more instances, but each one still needs eight minutes before it can serve."
+      }
+    ],
+    "explanation": "A warm pool holds instances that have already launched and finished their initialization, then wait outside the group, typically stopped so that only their storage is billed. On scale-out the group starts instances from the pool, which takes far less time than a cold launch plus an eight-minute bootstrap. Predictive scaling needs a repeating pattern, a higher minimum pays for idle running instances, and step scaling does not shorten the bootstrap. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-3",
+      "task-3.2"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-easy-d3-9",
+    "categoryKey": "resilience",
+    "conceptId": "dr-strategies",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company is choosing a disaster recovery strategy for an internal application. The data must be replicated continuously to a second Region. To keep costs low, application servers in that Region may be switched off until a disaster, when they are started and scaled up. A recovery time of tens of minutes is acceptable.\n\nWhich disaster recovery strategy matches this description?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Backup and restore",
+        "explanation": "Backup and restore keeps only backups in the second Region, with no continuously replicated live data store."
+      },
+      {
+        "key": "B",
+        "text": "Warm standby",
+        "explanation": "Warm standby keeps a scaled-down but running copy of the application serving in the second Region."
+      },
+      {
+        "key": "C",
+        "text": "Pilot light"
+      },
+      {
+        "key": "D",
+        "text": "Multi-site active/active",
+        "explanation": "Active/active runs full production capacity in both Regions at once, the most expensive option."
+      }
+    ],
+    "explanation": "In the pilot light strategy the core, the data, is kept live and replicated in the recovery Region, while application servers are provisioned but switched off or absent until needed; recovery means starting and scaling them, typically in tens of minutes. Backup and restore has no live data copy and takes hours, warm standby keeps a small running fleet, and multi-site active/active serves traffic from both Regions all the time. Read more: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d3-11",
+    "categoryKey": "resilience",
+    "conceptId": "ha-multi-az",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A web application runs on EC2 instances in an Auto Scaling group behind an Application Load Balancer. Last week the application process on two instances hung. The load balancer's health checks failed and it stopped sending them traffic, but the instances stayed in the group for hours at reduced total capacity until an engineer terminated them.\n\nWhich change makes the group recover from this kind of failure automatically?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Turn on EC2 automatic recovery for the instances with a CloudWatch alarm on the StatusCheckFailed_System metric",
+        "explanation": "A system status check covers the underlying host; a hung application process leaves it passing."
+      },
+      {
+        "key": "B",
+        "text": "Turn on detailed monitoring for the launch template so that EC2 status checks are evaluated every minute",
+        "explanation": "Faster EC2 metrics do not change what is checked: the instance itself is running and passes its status checks."
+      },
+      {
+        "key": "C",
+        "text": "Turn on Elastic Load Balancing health checks for the Auto Scaling group, with a health check grace period"
+      },
+      {
+        "key": "D",
+        "text": "Turn on connection draining with a longer deregistration delay for the load balancer's target group",
+        "explanation": "The deregistration delay lets in-flight requests finish; it does not replace unhealthy instances."
+      }
+    ],
+    "explanation": "By default an Auto Scaling group replaces an instance only when EC2 status checks fail. When Elastic Load Balancing health checks are turned on for the group, an instance that the load balancer's target group reports as unhealthy is also marked unhealthy and replaced. The health check grace period prevents new instances from being judged before the application has started. EC2 recovery and detailed monitoring look at the instance and host, which were fine here. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-3",
+      "task-3.3"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-easy-d4-1",
+    "categoryKey": "monitoring-logging",
+    "conceptId": "cw-logs",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application writes its logs to a CloudWatch Logs log group. Operators want to be notified when the application logs more than 10 lines containing the word ERROR within five minutes. The application code must stay unchanged.\n\nWhich solution meets this requirement with the LEAST operational effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create a CloudWatch Logs Insights query for the term ERROR, and save it to a dashboard that operators review several times an hour",
+        "explanation": "A saved query has to be run and read by a person; it raises no notification."
+      },
+      {
+        "key": "B",
+        "text": "Create a subscription filter on the log group for the term ERROR, and a Lambda function that counts the events and publishes to SNS",
+        "explanation": "This can work, but the counting and the five-minute window become custom code to write and operate."
+      },
+      {
+        "key": "C",
+        "text": "Create a metric filter on the log group for the term ERROR, and a CloudWatch alarm on the resulting metric that notifies an SNS topic"
+      },
+      {
+        "key": "D",
+        "text": "Create a CloudWatch alarm on the IncomingLogEvents metric of the log group with a threshold of 10 events in five minutes",
+        "explanation": "IncomingLogEvents counts every log line, so the alarm would fire on normal logging volume."
+      }
+    ],
+    "explanation": "A metric filter turns matching log events into a CloudWatch metric: each event that matches the pattern ERROR increments the metric. An alarm on that metric (sum above 10 over a five-minute period) can notify an SNS topic. Nothing changes in the application. A Logs Insights query is interactive, a subscription filter with a Lambda function rebuilds the feature in code, and IncomingLogEvents does not distinguish errors from other lines. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d4-3",
+    "categoryKey": "monitoring-logging",
+    "conceptId": "cw-metrics-alarms",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A fleet of EC2 instances runs a memory-intensive service. The operations team wants CloudWatch alarms on memory utilization and on free disk space for each instance, but neither value appears among the EC2 metrics in CloudWatch.\n\nWhich TWO steps are required to make these metrics available? (Select TWO.)",
+    "options": [
+      {
+        "key": "A",
+        "text": "Attach an IAM role to the instances that allows the agent to publish metrics, such as CloudWatchAgentServerPolicy"
+      },
+      {
+        "key": "B",
+        "text": "Install the CloudWatch agent on the instances with a configuration that collects memory and disk metrics"
+      },
+      {
+        "key": "C",
+        "text": "Enable detailed monitoring on the instances so that EC2 publishes its metrics at one-minute intervals",
+        "explanation": "Detailed monitoring changes the frequency of the hypervisor-level metrics; it adds no memory or disk space metrics."
+      },
+      {
+        "key": "D",
+        "text": "Create a metric filter on the instances' system log group that extracts memory and disk values",
+        "explanation": "Nothing writes these values to a log group, and the agent can publish them directly as metrics."
+      },
+      {
+        "key": "E",
+        "text": "Turn on CloudWatch metric streams for the AWS/EC2 namespace and send them to Amazon Data Firehose",
+        "explanation": "Metric streams export metrics that already exist; the AWS/EC2 namespace has no memory or disk space metrics."
+      }
+    ],
+    "explanation": "EC2 publishes metrics that the hypervisor can see, such as CPU, network and disk I/O. Memory use and file system free space are visible only inside the operating system, so the CloudWatch agent must run on the instance and be configured to collect them; it publishes them to a custom namespace (CWAgent by default). The agent needs credentials from an instance role, for which CloudWatchAgentServerPolicy is the managed policy. Detailed monitoring and metric streams work with existing metrics only. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-4",
+      "task-4.1"
+    ],
+    "correctKeys": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "id": "aws-dop-veryhard-d4-8",
+    "categoryKey": "monitoring-logging",
+    "conceptId": "cw-metrics-alarms",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "An on-call team is paged by two separate CloudWatch alarms for a service: one for a high 5xx error rate and one for high latency. Brief latency spikes alone page the team many times a week without any customer impact, and both alarms fire during planned deployments. The team wants a page only when errors and latency are high at the same time, and no pages during deployments, while both existing alarms keep recording their state.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an anomaly detection alarm on each of the two metrics, raise the number of datapoints to alarm on both, and keep the paging action on each of the two alarms",
+        "explanation": "Either alarm can still page on its own, and nothing silences them during deployments."
+      },
+      {
+        "key": "B",
+        "text": "Create a composite alarm with the rule that both alarms are in ALARM, set a deployment alarm as its actions suppressor, and move the paging action to the composite alarm"
+      },
+      {
+        "key": "C",
+        "text": "Create a metric math alarm that adds the 5xx error rate to the latency metric, set a higher threshold on the sum, and disable its alarm actions from the pipeline during deployments",
+        "explanation": "Adding a rate to a duration gives a number with no meaning: one large latency spike alone can cross the threshold."
+      },
+      {
+        "key": "D",
+        "text": "Create an EventBridge rule for the state changes of both alarms that invokes a Lambda function, which checks the other alarm and the pipeline status before it publishes the page",
+        "explanation": "This can work, but it rebuilds composite alarms and suppression in custom code that has to be operated."
+      }
+    ],
+    "explanation": "A composite alarm evaluates a rule over other alarms, such as ALARM(errors) AND ALARM(latency), and only it needs a notification action; the two metric alarms keep their own state for dashboards and history. An actions suppressor alarm, here one that is in ALARM while a deployment runs, stops the composite alarm's actions for that time, with optional wait and extension periods. Summing unlike metrics, custom Lambda logic or separate anomaly alarms do not give this combination natively. Read more: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create_Composite_Alarm.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create_Composite_Alarm.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-4",
+      "task-4.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dop-hard-d4-10",
+    "categoryKey": "monitoring-logging",
+    "conceptId": "event-driven-ops",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A platform team runs 30 pipelines in AWS CodePipeline. It wants a message in the team's chat channel, through an existing SNS topic, whenever any pipeline execution fails. The message should be a short readable sentence with the pipeline name, and successful executions should produce no message.\n\nWhich solution meets these requirements with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an EventBridge rule that matches pipeline executions in the FAILED state, with the SNS topic as target and an input transformer"
+      },
+      {
+        "key": "B",
+        "text": "Create a final stage in each pipeline with a Lambda invoke action that publishes a readable message to the SNS topic",
+        "explanation": "A final stage runs only when the earlier stages succeeded, so it is skipped for exactly the failed executions."
+      },
+      {
+        "key": "C",
+        "text": "Create a CloudTrail trail and a metric filter on the trail's log group for failed StartPipelineExecution API calls",
+        "explanation": "A failed execution is a state change inside the service, not a failed API call, so the filter would miss it."
+      },
+      {
+        "key": "D",
+        "text": "Create a CloudWatch alarm for each pipeline on a failed executions metric, with the SNS topic as the alarm action for the ALARM state",
+        "explanation": "This needs 30 alarms to create and keep in step with new pipelines, and alarm messages cannot be reworded."
+      }
+    ],
+    "explanation": "CodePipeline emits events to EventBridge when a pipeline execution, stage or action changes state. One rule with a pattern on source aws.codepipeline, the detail type for pipeline execution state change, and state FAILED covers every pipeline in the account and Region. An input transformer picks the pipeline name out of the event and builds a readable sentence for the SNS target. Per-pipeline alarms, a last stage or CloudTrail filters add work or miss failures. Read more: https://docs.aws.amazon.com/codepipeline/latest/userguide/detect-state-changes-cloudwatch-events.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/codepipeline/latest/userguide/detect-state-changes-cloudwatch-events.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-4",
+      "task-4.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-easy-d5-1",
+    "categoryKey": "incident-response",
+    "conceptId": "event-driven-ops",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "AWS sometimes schedules maintenance or retirement for the hardware under a company's EC2 instances. The notices arrive by email to the account's root address, where nobody reads them in time. The operations team wants these account-specific events posted automatically to its on-call SNS topic.\n\nWhich solution meets this requirement?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an AWS Config rule that evaluates the instances daily and notifies the SNS topic on a compliance change",
+        "explanation": "Config evaluates resource configuration; scheduled maintenance events are not configuration items."
+      },
+      {
+        "key": "B",
+        "text": "Create an EventBridge rule that matches AWS Health events for the EC2 service and targets the SNS topic"
+      },
+      {
+        "key": "C",
+        "text": "Create a subscription to the RSS feed of the public AWS Health Dashboard for the EC2 service in the Region",
+        "explanation": "The public dashboard reports general service status, not events scheduled for one account's resources."
+      },
+      {
+        "key": "D",
+        "text": "Create a CloudWatch alarm on the StatusCheckFailed_System metric of each instance that notifies the SNS topic",
+        "explanation": "The status check fails only once the hardware problem occurs; it gives no advance notice of scheduled events."
+      }
+    ],
+    "explanation": "AWS Health publishes account-specific events, such as scheduled instance retirement or maintenance, to EventBridge as events with the source aws.health. A rule that matches the EC2 service (or specific event type codes) can send them to SNS, Lambda or a chat integration as soon as AWS issues them. Status check alarms react after a failure, the public dashboard is not account-specific, and Config does not track Health events. Read more: https://docs.aws.amazon.com/health/latest/ug/cloudwatch-events-health.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/health/latest/ug/cloudwatch-events-health.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dop-hard-d5-2",
+    "categoryKey": "incident-response",
+    "conceptId": "event-driven-ops",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "An order service publishes an event for every order. Three independent consumers need it: billing needs every order, fraud screening needs orders above 1,000 USD, and analytics needs every order but is often down for maintenance. A slow or failed consumer must have no effect on the others, and no consumer may lose events while it is offline for a few hours.\n\nWhich design meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Publish to one SQS standard queue that the three consumers poll, and have each consumer skip the orders it has no use for",
+        "explanation": "Each message in a queue is delivered to one consumer, so the three services would take orders away from each other."
+      },
+      {
+        "key": "B",
+        "text": "Publish to an SNS topic with one HTTPS endpoint subscribed per consumer, and a redrive policy with a long retry schedule",
+        "explanation": "SNS retries an HTTPS delivery for at most an hour; after that the message is dropped or dead-lettered and has to be redriven by hand."
+      },
+      {
+        "key": "C",
+        "text": "Publish to an SNS topic with one SQS queue subscribed per consumer, and a filter policy on the fraud screening queue"
+      },
+      {
+        "key": "D",
+        "text": "Publish with three synchronous Lambda invocations from the order service, one per consumer, with retries in the order service",
+        "explanation": "Synchronous calls couple the order service to each consumer's availability and speed."
+      }
+    ],
+    "explanation": "The fan-out pattern publishes once to an SNS topic and subscribes an SQS queue for each consumer. Every queue gets its own copy and buffers it (for up to 14 days) until its consumer processes it, so a slow or offline consumer affects nobody else. A subscription filter policy lets the fraud queue receive only orders whose amount attribute exceeds 1,000. A shared queue splits messages between consumers, and HTTPS endpoints or synchronous calls do not buffer for hours. Read more: https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-5",
+      "task-5.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d5-6",
+    "categoryKey": "incident-response",
+    "conceptId": "ssm-fleet",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A misconfigured logging setting is filling the disks of 2,000 managed EC2 instances. An engineer has a tested shell script that corrects the setting. The fix must be applied quickly across the fleet, but in a controlled way: to no more than 10% of the instances at a time, and the rollout must stop by itself if the script fails on more than a few instances.\n\nWhich approach meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Use Systems Manager Distributor to package the script, and install the package on the tagged instances with a one-time State Manager association",
+        "explanation": "Distributor is for software packages, and the association as described sets no concurrency or error threshold, so the fleet is hit at once."
+      },
+      {
+        "key": "B",
+        "text": "Use Systems Manager Run Command with the AWS-RunShellScript document, targeting the instances by tag, with a concurrency of 10% and an error threshold"
+      },
+      {
+        "key": "C",
+        "text": "Use an EventBridge scheduled rule that invokes a Lambda function, which connects to 10% of the instances over SSH per run and executes the script",
+        "explanation": "This needs SSH keys and network access from Lambda plus custom batching and failure logic."
+      },
+      {
+        "key": "D",
+        "text": "Use a new launch template version that carries the script in user data, and start an instance refresh of the Auto Scaling groups with 90% minimum healthy",
+        "explanation": "This replaces every instance to change one setting, which is slower and far more disruptive than running the script."
+      }
+    ],
+    "explanation": "Run Command executes a document such as AWS-RunShellScript on managed nodes selected by tags or resource groups. Its rate controls do exactly what is asked: max concurrency (a number or a percentage, here 10%) limits how many nodes run the command at once, and max errors stops sending the command to further nodes once the threshold is reached. A packaged install without rate controls, an instance refresh or a home-made SSH runner are slower or riskier. Read more: https://docs.aws.amazon.com/systems-manager/latest/userguide/send-commands-multiple.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/systems-manager/latest/userguide/send-commands-multiple.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-5",
+      "task-5.2"
+    ],
+    "correctKey": "B"
+  },
+  {
+    "id": "aws-dop-veryhard-d5-9",
+    "categoryKey": "incident-response",
+    "conceptId": "failure-troubleshooting",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A team moves an Amazon ECS service on Fargate from public subnets into private subnets that have no NAT gateway and no route to the internet. The image is stored in Amazon ECR in the same Region, and the tasks log to CloudWatch Logs with the awslogs driver. After the move, every task fails to start with a CannotPullContainerError. The security team will allow no path to the internet.\n\nWhich change lets the tasks start?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create interface VPC endpoints for ECR (api and dkr) and CloudWatch Logs, and a gateway VPC endpoint for Amazon S3"
+      },
+      {
+        "key": "B",
+        "text": "Create an ECR repository policy that allows the VPC's CIDR range, and enable assignment of public IP addresses",
+        "explanation": "A public IP address is useless in a subnet without an internet gateway route, and it conflicts with the security requirement."
+      },
+      {
+        "key": "C",
+        "text": "Create interface VPC endpoints for Amazon ECS (ecs, ecs-agent and ecs-telemetry) and AWS Systems Manager",
+        "explanation": "The ECS endpoints serve the agent on EC2 container instances; Fargate image pulls go through the ECR and S3 endpoints."
+      },
+      {
+        "key": "D",
+        "text": "Create an ECR pull through cache rule for the repository, and add ecr:BatchGetImage to the task execution role",
+        "explanation": "A pull through cache mirrors upstream registries into ECR; the task still has no network path to ECR."
+      }
+    ],
+    "explanation": "To pull from ECR without internet access, a Fargate task needs the two ECR interface endpoints (com.amazonaws.region.ecr.api for authentication and ecr.dkr for the registry) and the S3 gateway endpoint, because image layers are served from S3. The awslogs driver also needs the CloudWatch Logs interface endpoint, or the task fails to start. The ECS interface endpoints are for container instances, and repository policies or pull through cache rules do not create a network path. Read more: https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-5",
+      "task-5.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-easy-d6-1",
+    "categoryKey": "security-compliance",
+    "conceptId": "iam-scale",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "An application on EC2 instances reads objects from an S3 bucket. It authenticates with the access keys of an IAM user, which are stored in a configuration file on each instance and have been unchanged for two years. A security review wants the long-lived credentials removed.\n\nWhich solution should replace the access keys?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Store the access keys in AWS Secrets Manager with a rotation schedule, and let the application fetch the current keys at startup",
+        "explanation": "This still relies on long-lived IAM user keys, and the instance needs some other credential to read the secret."
+      },
+      {
+        "key": "B",
+        "text": "Store the access keys as SecureString parameters in Parameter Store, and let the application read them with the AWS CLI at startup",
+        "explanation": "The keys remain long-lived user credentials, only kept in a different place."
+      },
+      {
+        "key": "C",
+        "text": "Attach an IAM role with the S3 permissions to the instances through an instance profile, and remove the access keys"
+      },
+      {
+        "key": "D",
+        "text": "Have the application call sts:GetSessionToken with the access keys at startup, and use the temporary credentials for S3",
+        "explanation": "The long-lived access keys still sit on each instance; they are only exchanged for a session."
+      }
+    ],
+    "explanation": "An IAM role attached through an instance profile gives the instance temporary credentials from the instance metadata service; the AWS SDKs and CLI find and refresh them automatically, so no access keys are stored anywhere. Moving the user's keys to Secrets Manager or Parameter Store, or exchanging them for a session token, keeps long-lived credentials in play. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-6",
+      "task-6.1"
+    ],
+    "correctKey": "C"
+  },
+  {
+    "id": "aws-dop-hard-d6-2",
+    "categoryKey": "security-compliance",
+    "conceptId": "iam-scale",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "A central platform team wants to let application teams create the IAM roles their Lambda functions need, without waiting for a ticket. The risk is that a developer creates a role with more permissions than the team itself is allowed, for example AdministratorAccess, and uses it to escalate privileges.\n\nWhich solution lets developers create roles while preventing this escalation?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Allow iam:CreateRole and the attach-policy actions only for role names with the team's prefix, and review the roles created each week with IAM Access Analyzer",
+        "explanation": "A name prefix does not limit what the new role can do, and a weekly review finds an escalation after it has happened."
+      },
+      {
+        "key": "B",
+        "text": "Allow iam:CreateRole and the attach-policy actions only from the corporate IP range with MFA, and log every role creation in a CloudTrail trail for auditing",
+        "explanation": "These conditions restrict who can make the call and from where, without limiting the permissions of the roles created."
+      },
+      {
+        "key": "C",
+        "text": "Allow iam:PassRole for a set of roles that the platform team created in advance, and ask the developers to request any additional role through a ticket",
+        "explanation": "Pre-created roles are safe, but this is the ticket-driven process the platform team wants to end."
+      },
+      {
+        "key": "D",
+        "text": "Allow iam:CreateRole and the attach-policy actions only when the request sets a specific permissions boundary, and deny removing or changing that boundary"
+      }
+    ],
+    "explanation": "A permissions boundary is a managed policy that caps what a role can do, whatever policies are attached to it. Delegation works by allowing developers to create roles and attach policies only with the condition key iam:PermissionsBoundary equal to the approved boundary, and by denying actions that delete or replace the boundary or edit its policy. Roles they create can then never exceed the boundary. Name prefixes, source conditions and audits do not cap the new role's permissions. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-6",
+      "task-6.1"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dop-veryhard-d6-9",
+    "categoryKey": "security-compliance",
+    "conceptId": "secrets-kms",
+    "level": "veryhard",
+    "difficulty": 5,
+    "prompt": "A security account builds hardened AMIs whose EBS snapshots are encrypted with a customer managed KMS key in that account. The AMI is shared with an application account. Engineers there can launch instances from it by hand, but an Auto Scaling group in the application account fails every launch with an error that the client lacks access to the KMS key. The key policy already allows the application account to use the key.\n\nWhich additional step lets the Auto Scaling group launch instances?",
+    "options": [
+      {
+        "key": "A",
+        "text": "From the application account, attach a policy with kms:Decrypt for the key to the instance profile of the launch template",
+        "explanation": "The instance's own role is not what decrypts the volumes at launch; the Auto Scaling service-linked role calls KMS."
+      },
+      {
+        "key": "B",
+        "text": "From the security account, add the Amazon EC2 service principal ec2.amazonaws.com to the statements of the key policy",
+        "explanation": "The calls are made by the Auto Scaling service-linked role in the application account, not by the EC2 service principal."
+      },
+      {
+        "key": "C",
+        "text": "From the security account, share the key with the application account through AWS Resource Access Manager",
+        "explanation": "KMS keys are not shared through Resource Access Manager; cross-account use relies on the key policy plus IAM policies or grants."
+      },
+      {
+        "key": "D",
+        "text": "From the application account, create a KMS grant on the key for the Auto Scaling service-linked role of that account"
+      }
+    ],
+    "explanation": "An Auto Scaling group launches instances with its service-linked role, AWSServiceRoleForAutoScaling. When the key lives in another account, the key policy must allow the application account, and someone in that account must then create a grant that gives the service-linked role the needed KMS operations (such as Decrypt, GenerateDataKeyWithoutPlaintext and CreateGrant), because a service-linked role's own policy cannot be edited. Manual launches work because the engineers' IAM permissions cover the key. Read more: https://docs.aws.amazon.com/autoscaling/ec2/userguide/key-policy-requirements-EBS-encryption.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/key-policy-requirements-EBS-encryption.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-6",
+      "task-6.2"
+    ],
+    "correctKey": "D"
+  },
+  {
+    "id": "aws-dop-easy-d6-10",
+    "categoryKey": "security-compliance",
+    "conceptId": "cloudtrail-audit",
+    "level": "easy",
+    "difficulty": 2,
+    "prompt": "A company with 70 accounts in an organization wants a record of the management API calls made in every account and Region, stored in one S3 bucket in a log archive account. Member account administrators must be unable to turn the logging off, and new accounts must be covered automatically.\n\nWhich solution meets these requirements?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an organization trail for all Regions from the management account, with the central bucket as its destination"
+      },
+      {
+        "key": "B",
+        "text": "Enable AWS Config with an organization aggregator in the log archive account, and record all supported resource types",
+        "explanation": "Config records resource configuration changes, not the API calls and who made them."
+      },
+      {
+        "key": "C",
+        "text": "Enable CloudTrail Lake in each member account, and run a scheduled query in every account that copies new events to the bucket",
+        "explanation": "Per-account event data stores and queries are extra work and remain under each member account's control."
+      },
+      {
+        "key": "D",
+        "text": "Create a multi-Region trail in each member account with a stack set, and point every trail at the bucket in the log archive account",
+        "explanation": "Trails that belong to a member account can be stopped or deleted by that account's administrators."
+      }
+    ],
+    "explanation": "An organization trail is created once, by the management account or a delegated administrator, and logs events for every account in the organization, including accounts that join later. Member accounts can see the trail but cannot modify or delete it. Set to all Regions and to a bucket in the log archive account, it gives one central record. Per-account trails or event data stores stay under member control, and Config tracks configuration, not API activity. Read more: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-6",
+      "task-6.3"
+    ],
+    "correctKey": "A"
+  },
+  {
+    "id": "aws-dop-hard-d6-12",
+    "categoryKey": "security-compliance",
+    "conceptId": "security-services",
+    "level": "hard",
+    "difficulty": 4,
+    "prompt": "After an incident in which an S3 bucket policy granted access to an unknown AWS account, a company wants a continuous list of every S3 bucket, IAM role, KMS key, Lambda function and secret in its organization that can be accessed by a principal outside the organization.\n\nWhich solution provides this with the LEAST effort?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Create an IAM Access Analyzer external access analyzer with the organization as the zone of trust, and review its findings"
+      },
+      {
+        "key": "B",
+        "text": "Create an Amazon Detective behavior graph for the organization, and review the role assumption activity of outside accounts",
+        "explanation": "Detective helps investigate past activity; it does not list which resource policies permit outside access."
+      },
+      {
+        "key": "C",
+        "text": "Create an AWS Config conformance pack with rules for public S3 buckets, and review the noncompliant resources in an aggregator",
+        "explanation": "Rules for public buckets miss buckets shared with one specific outside account, and miss roles, keys, functions and secrets."
+      },
+      {
+        "key": "D",
+        "text": "Create an Amazon Macie discovery job for the organization's S3 buckets, and review the sensitive data findings it produces",
+        "explanation": "Macie classifies S3 object content and bucket exposure; it does not analyze roles, keys, functions or secrets."
+      }
+    ],
+    "explanation": "IAM Access Analyzer's external access analyzers use automated reasoning on resource-based policies to find resources that principals outside a zone of trust can access. With the organization as the zone of trust, it reports buckets, roles, KMS keys, Lambda functions, Secrets Manager secrets and other supported resources shared with outside accounts or the public, and re-evaluates when policies change. Config rules for public buckets, Macie and Detective each cover a narrower question. Read more: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "source": "original",
+    "sourceRef": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+    "reviewStatus": "draft",
+    "tags": [
+      "dop-c02",
+      "domain-6",
+      "task-6.3"
+    ],
+    "correctKey": "A"
+  }
+]
