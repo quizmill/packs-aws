@@ -1150,7 +1150,7 @@
         "explanation": "Bucket owners can turn the default bucket-level settings off, and CloudTrail records that change rather than preventing it."
       }
     ],
-    "explanation": "AWS Organizations has a management policy type for Amazon S3, alongside backup and tag policies, that controls Block Public Access: one policy turns all four settings on for every account under the root, OU or account it is attached to. It overrides the account-level configuration, blocks account-level changes while it is attached, and is inherited automatically by accounts that join later, so it is set once at the root. Account-level settings pushed by StackSets can be changed by administrators, AWS Config only repairs after the fact, and default bucket settings can be switched off by bucket owners. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html",
+    "explanation": "AWS Organizations has a management policy type named Amazon S3 policies, a more recent addition alongside backup, tag and declarative policies, which gives S3 Block Public Access organization-level enforcement: one policy turns all four settings (BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets) on together for every account under the root, OU or account it is attached to. It overrides the account-level configuration, blocks account-level changes while it is attached, and is inherited automatically by accounts that join later, so it is set once at the root. Account-level settings pushed by StackSets can be changed by administrators, AWS Config only repairs after the fact, and default bucket settings can be switched off by bucket owners. Read more: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html",
     "reviewStatus": "draft",
@@ -3838,12 +3838,12 @@
     "conceptId": "serverless-lambda",
     "level": "hard",
     "difficulty": 4,
-    "prompt": "An AWS Lambda function consumes an Amazon SQS standard queue through an event source mapping with a batch size of 10. When one message in a batch fails validation, the function throws an error and all 10 messages become visible again, so the nine that had already succeeded are processed a second time. Downstream systems are seeing duplicates. The team wants only the failed messages retried.\n\nWhich solution meets these requirements?",
+    "prompt": "An AWS Lambda function consumes an Amazon SQS standard queue through an event source mapping with a batch size of 10. When one message in a batch fails validation, the function throws an error and all 10 messages become visible again, so the nine that had already succeeded are processed a second time. Downstream systems are seeing duplicates. The team wants only the failed messages retried, and the function must keep receiving messages in batches of 10 so that the number of invocations does not grow.\n\nWhich solution meets these requirements?",
     "options": [
       {
         "key": "A",
         "text": "Set the event source mapping's batch size to 1 so that each failure affects only its own message",
-        "explanation": "It isolates failures by giving up batching, which multiplies invocations and cuts throughput when the function can report failed items instead."
+        "explanation": "It isolates failures by giving up the batches of 10 the team must keep, which multiplies the number of invocations."
       },
       {
         "key": "B",
@@ -3860,7 +3860,7 @@
         "explanation": "An on-failure destination only records a batch that could not be processed; it does not change which messages of a batch are retried."
       }
     ],
-    "explanation": "With ReportBatchItemFailures turned on for the event source mapping, the function returns the IDs of the messages that failed, and Lambda deletes the rest of the batch from the queue, so only the failed messages become visible again. A batch size of 1 avoids duplicates by giving up batching, a maxReceiveCount of 1 dead-letters the successful messages too, and an on-failure destination only records failed batches without changing which messages are retried. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
+    "explanation": "With ReportBatchItemFailures turned on for the event source mapping, the function returns the IDs of the messages that failed, and Lambda deletes the rest of the batch from the queue, so only the failed messages become visible again. A batch size of 1 avoids duplicates only by giving up the batching the team must keep, a maxReceiveCount of 1 dead-letters the successful messages too, and an on-failure destination only records failed batches without changing which messages are retried. Read more: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
     "reviewStatus": "draft",
@@ -7748,7 +7748,7 @@
       {
         "key": "B",
         "text": "Move the server to a t4g.large instance with Graviton processors",
-        "explanation": "A t4g.large is still a burstable instance with a baseline well below 70%, so it runs out of credits the same way."
+        "explanation": "A t4g.large is still a burstable instance with a baseline of about 30%. It launches in unlimited mode by default, so at a sustained 70% it accrues surplus credit charges that cost more than a fixed performance instance."
       },
       {
         "key": "C",
@@ -7760,7 +7760,7 @@
         "text": "Move the server to a fixed performance instance such as m7i.large"
       }
     ],
-    "explanation": "Burstable instances suit workloads that run below their baseline most of the time. When average CPU stays above the break-even point, a T instance in unlimited mode costs more than an equivalent fixed performance instance, and in standard mode it is throttled, so an M-family instance is the right choice. Another burstable type has the same problem, and a Savings Plan changes the price, not the throttling. Read more: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html",
+    "explanation": "Burstable instances suit workloads that run below their baseline most of the time. When average CPU stays above the break-even point, a T instance in unlimited mode costs more than an equivalent fixed performance instance, and in standard mode it is throttled, so an M-family instance is the right choice. Another burstable type either throttles or bills surplus credits in the same way, and a Savings Plan changes the price, not the throttling. Read more: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html",
     "source": "original",
     "sourceRef": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html",
     "reviewStatus": "draft",
